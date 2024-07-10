@@ -18,6 +18,7 @@
 renv.lock
 
 ## folders
+R_bioc/
 TMP*/
 renv/
 scBasset/
