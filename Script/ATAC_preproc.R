@@ -3,6 +3,8 @@ library(data.table)
 library(Matrix)
 library(monocle3)
 library(cicero)
+library(Seurat)
+library(Signac)
 #library(dplyr)
 #library(tidyr)
 #library(ggplot2)
@@ -63,7 +65,34 @@ print("Saving ATAC .rds")
 #processed_ATAC_cds <- CDS_ATAC
 saveRDS(CDS_ATAC, paste0(output_folder, "R_objects/processed_ATAC_cds.rds"))
 
+############ SEURAT processing ###########
 
+
+chrom_assay <- CreateChromatinAssay(
+  counts = ATAC_matrix,
+  sep = c("_", "_"), 
+  #fragments = "TMPDATA/Human_PBMC/10k_pbmc_ATACv2_nextgem_Chromium_Controller_fragments.tsv.gz",
+)
+annotations <- GetGRangesFromEnsDb(ensdb = EnsDb.Hsapiens.v86)
+seqlevels(annotations) <- paste0('chr', seqlevels(annotations))
+genome(annotations) <- "hg38"
+Annotation(chrom_assay) <- annotations
+SEU_obj <- CreateSeuratObject(counts = chrom_assay, assay = "ATAC")
+rm(chrom_assay)
+
+
+DefaultAssay(SEU_obj) <- "ATAC"
+SEU_obj <- RunTFIDF(SEU_obj)
+SEU_obj <- FindTopFeatures(SEU_obj, min.cutoff = 'q0')
+SEU_obj <- RunSVD(SEU_obj, reduction.name = "lsi.atac")
+SEU_obj <- RunUMAP(object = SEU_obj, reduction = 'lsi.atac', dims = 2:30, reduction.name = "umap.ATAC")
+SEU_obj <- FindNeighbors(object = SEU_obj, reduction = 'lsi.atac', dims = 2:30)
+SEU_obj <- FindClusters(object = SEU_obj, verbose = FALSE, algorithm = 3)
+DimPlot(SEU_obj, label = TRUE, reduction = "umap.ATAC", pt.size =2, label.size = 20) + ggtitle("ATAC embedding") + NoLegend() + 
+  theme( axis.title = element_text(size=30), plot.title = element_text(size = 40, hjust = 0.5, face = "bold"), axis.text = element_text(size = 20)) 
+
+ggsave(path = paste0(output_folder, "/IMAGES/"), filename = "ATAC_embedding.pdf", width = 1920, height = 1080, units= "px",scale = 3.5)
+saveRDS(CDS_ATAC, paste0(output_folder, "R_objects/processed_ATAC_seurat.rds"))
 
 
 
