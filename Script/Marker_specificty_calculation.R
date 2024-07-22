@@ -34,9 +34,13 @@ specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_sele
   # Process each gene
   for (gh in unique(gene_GHs$GHid)) {
     # Create expression vector for the gene
-    expression_vector <- SEU@assays$GH@counts[gh, ]
-    cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 0)
-    
+    if (gh %in% dimnames(SEU@assays$GH@counts)[1]){
+      expression_vector <- SEU@assays$GH@counts[gh, ]
+      cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 0)
+    }else{
+      expression_vector <- SEU@assays$GH@counts[1, ]
+      cell_type_table$Accessibility <- ifelse(expression_vector != 0, 0, 0)
+    }
     # Create binary column for cell type matching
     cell_type_table <- cell_type_table %>%
       mutate(bin_ct = ifelse(Predicted_ID %in% cell_type_list, 1, 0))
@@ -79,7 +83,7 @@ specificty_table <- data.frame(Cell_Type = cell_types_names, Marker = gene_marke
 
 ## CD4 +
 cell_type_list <-  c( "CD4 Naive")
-CCR7_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = GH_score, elite=FALSE), 
+CCR7_spec <- c(specificity_analysis(SEU = SEU_obj, cell_type_table, cell_type_list, gene_selected = "CCR7", connections = GH_score, elite=FALSE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = GH_score, elite=TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = unique_conserved_associations))
 
