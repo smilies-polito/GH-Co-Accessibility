@@ -1,3 +1,10 @@
+library(data.table)
+library(Matrix)
+library(Seurat)
+library(Signac)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
 
 specificity_raw <- function(true_values, predicted_values){
   
