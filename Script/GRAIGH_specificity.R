@@ -170,4 +170,6 @@ colnames(numbers) <- c("All_GH", "Elite_GH", "Conserved")
 
 specificty_table <- cbind(specificty_table, numbers)
 
+write.csv(x = specificty_table, file = paste0(output_folder, "specificty_table.csv"))
+
 
