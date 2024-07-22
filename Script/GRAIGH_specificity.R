@@ -51,7 +51,7 @@ dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
 
-peaks_GH_df <- read.csv(file = paste0(input_folder,"peaks_associations/peaks_to_GH.csv"),header = TRUE)
+peaks_GH_df <- read.csv(file = paste0(input_folder,"associations/peaks_to_GH.csv"),header = TRUE)
 SEU_obj = readRDS(paste0(input_folder, "R_objects/processed_ATAC_seurat.rds"))
 
 connection_matrix <- sparseMatrix(
