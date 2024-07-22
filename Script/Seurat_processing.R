@@ -97,6 +97,11 @@ SEU_obj <- FindNeighbors(SEU_obj, dims = 1:10)
 SEU_obj <- FindClusters(SEU_obj, resolution = 0.3)
 #DimPlot(SEU_obj, reduction = "umap")
 
+print("Saving RNA seurat object .rds")
+saveRDS(SEU_obj, paste0(output_folder, "R_objects/processed_ATAC_seurat.rds"))
+
+
+DefaultAssay(SEU_obj) <- "RNA"
 pbmc_rna <- readRDS(refrence_dataset)
 
 transfer.anchors <- FindTransferAnchors(
