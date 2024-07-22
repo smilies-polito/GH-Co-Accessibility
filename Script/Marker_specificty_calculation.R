@@ -34,7 +34,7 @@ specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_sele
   # Process each gene
   for (gh in unique(gene_GHs$GHid)) {
     # Create expression vector for the gene
-    if (gh %in% dimnames(SEU@assays$GH@counts)[1]){
+    if (gh %in% rownames(SEU@assays$GH@counts)){
       expression_vector <- SEU@assays$GH@counts[gh, ]
       cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 0)
     }else{
