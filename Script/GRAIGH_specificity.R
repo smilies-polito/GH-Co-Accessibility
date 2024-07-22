@@ -6,53 +6,6 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-specificity_raw <- function(true_values, predicted_values){
-  
-  # Calculate True Positives (TP), True Negatives (TN), False Positives (FP), and False Negatives (FN)
-  TP <- sum(true_values == 1 & predicted_values == 1)
-  TN <- sum(true_values == 0 & predicted_values == 0)
-  FP <- sum(true_values == 0 & predicted_values == 1)
-  FN <- sum(true_values == 1 & predicted_values == 0)
-  
-  # Calculate Specificity
-  specificity <- TN / (TN + FP)
-  return(specificity)
-}
-
-# Function to analyze specificity
-specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_selected, connections, elite = TRUE) {
-  # Filter gene scores based on the selected gene
-  gene_GHs <- connections %>% filter(symbol == gene_selected)
-  if (elite) {
-    gene_GHs <- gene_GHs %>% filter(is_elite == 1)
-  }
-  
-  # Initialize list to hold specificity scores
-  acc_spec <- numeric()
-  
-  # Process each gene
-  for (gh in unique(gene_GHs$GHid)) {
-    # Create expression vector for the gene
-    expression_vector <- SEU@assays$GH@counts[gh, ]
-    cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 0)
-    
-    # Create binary column for cell type matching
-    cell_type_table <- cell_type_table %>%
-      mutate(bin_ct = ifelse(Predicted_ID %in% cell_type_list, 1, 0))
-    
-    # Calculate and store specificity
-    acc_spec <- c(acc_spec, specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility))
-  }
-  
-  
-  # Calculate the mean specificity
-  mean_spec <- mean(acc_spec)
-  
-  # Calculate and return the final results
-  result <- mean_spec
-  return(result)
-}
-
 
 dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")

@@ -39,7 +39,7 @@ specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_sele
     
     # Create binary column for cell type matching
     cell_type_table <- cell_type_table %>%
-      mutate(bin_ct = ifelse(predicted.id %in% cell_type_list, 1, 0))
+      mutate(bin_ct = ifelse(Predicted_ID %in% cell_type_list, 1, 0))
     
     # Calculate and store specificity
     acc_spec <- c(acc_spec, specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility))
