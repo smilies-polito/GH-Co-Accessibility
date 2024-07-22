@@ -13,13 +13,16 @@ dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
 
+print("Loading Seurat object")
 SEU_obj = readRDS(paste0(input_folder, "R_objects/processed_ATAC_seurat.rds"))
 
 
 DefaultAssay(SEU_obj) <- "RNA"
+print("Loading refrence Seurat object")
 pbmc_rna <- readRDS(refrence_dataset)
 pbmc_rna = UpdateSeuratObject(object = pbmc_rna)
 
+print("Tansfer anchors running")
 transfer.anchors <- FindTransferAnchors(
   reference = pbmc_rna,
   query = SEU_obj,
@@ -31,11 +34,14 @@ predicted.labels <- TransferData(
   weight.reduction = SEU_obj[['pca']],
   dims = 2:30
 )
-print("Saving RNA and celltypes transfered labels seurat object .rds")
-saveRDS(SEU_obj, paste0(output_folder, "R_objects/processed_ATAC_seurat.rds"))
+
 
 DefaultAssay(SEU_obj) <- "ATAC"
 SEU_obj <- AddMetaData(object = SEU_obj, metadata = predicted.labels)
+
+print("Saving RNA and celltypes transfered labels seurat object .rds")
+saveRDS(SEU_obj, paste0(output_folder, "R_objects/processed_ATAC_seurat.rds"))
+
 print("Plotting cell types")
 DimPlot(SEU_obj, label = TRUE,  reduction = "umap.ATAC", group.by = "predicted.id", pt.size =2, label.size = 13, repel = TRUE) + ggtitle("Cell Types") + NoLegend() + labs(x = "UMAP_1", y = "UMAP_2") +
   theme( axis.title = element_text(size=30), plot.title = element_text(size = 40, hjust = 0.5, face = "bold"), axis.text = element_text(size = 20)) 
