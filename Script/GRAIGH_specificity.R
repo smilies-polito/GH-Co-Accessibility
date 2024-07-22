@@ -71,8 +71,7 @@ connection_matrix <- connection_matrix[rowSums(connection_matrix) !=0,]
 
 print("Computing GH_matrix")
 matrix <- GetAssayData(SEU_obj, layer = "counts", assay = "ATAC")
-print(dim(matrix))
-dimnames(matrix)[1]<- gsub("-","_",dimnames(matrix)[1])
+matrix@Dimnames[[1]]<- gsub("-","_",matrix@Dimnames[[1]])
 matrix <- matrix[rownames(matrix) %in% colnames(connection_matrix),]
 GH_cells_matrix <- connection_matrix %*% matrix
 
