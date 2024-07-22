@@ -144,6 +144,13 @@ GH_score <- GH_score %>%  unite(association, GHid,symbol,sep = "_", remove=FALSE
 conserved_associations <- conns_translated[conns_translated$association %in% GH_score$association,]
 unique_conserved_associations <- GH_score[GH_score$association %in% conns_translated$association,]
 
+information_per_association <- conserved_associations %>%   
+  group_by(association) %>%
+  summarise(mean_coaccess = mean(coaccess))
+
+information_per_association <- information_per_association %>%  
+  left_join(unique_conserved_associations, by = c("association"="association"))
+
 write.csv(x = conserved_associations, file = paste0(output_folder, "associations/conserved_associations.csv"), row.names = FALSE)
 write.csv(x = peaks_GH_df, file = paste0(output_folder, "associations/unique_conserved_associations.csv"), row.names = FALSE)
 
@@ -151,12 +158,6 @@ write.csv(x = peaks_GH_df, file = paste0(output_folder, "associations/unique_con
 ##############
 
 
-information_per_association <- conserved_associations %>%   
-                                group_by(association) %>%
-                                summarise(mean_coaccess = mean(coaccess))
-
-information_per_association <- information_per_association %>%  
-                              left_join(GH_score, by = c("association"="association"))
 
 ggplot(information_per_association) + geom_density(aes(x=mean_coaccess)) + geom_density(data = information_per_association %>% filter(is_elite == 1),aes(x=mean_coaccess, color = "red")) #+ geom_density(data = conserved_associations, aes(x=coaccess, color= "red"))# +  ggplot2::xlim(0, 1000000) +  geom_vline(xintercept = c(30000,50000), color="red") #%>%  geom_vline(xintercept = 50000)
 
