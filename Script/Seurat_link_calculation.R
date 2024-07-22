@@ -25,3 +25,8 @@ SEU_obj <- LinkPeaks(
   peak.assay = "ATAC",
   expression.assay = "RNA"
 )
+links <- as.data.frame(Links(SEU_obj))
+
+print("Saving connections")
+write.csv(x = links, file = paste0(output_folder,"connections/correlation_links_table.csv"))
+

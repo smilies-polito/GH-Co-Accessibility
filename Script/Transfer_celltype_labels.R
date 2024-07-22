@@ -8,6 +8,7 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
+refrence_dataset = "TMPDATA/reference/pbmc_10k_v3.rds"
 dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
@@ -17,6 +18,7 @@ SEU_obj = readRDS(paste0(input_folder, "R_objects/processed_ATAC_seurat.rds"))
 
 DefaultAssay(SEU_obj) <- "RNA"
 pbmc_rna <- readRDS(refrence_dataset)
+pbmc_rna = UpdateSeuratObject(object = pbmc_rna)
 
 transfer.anchors <- FindTransferAnchors(
   reference = pbmc_rna,

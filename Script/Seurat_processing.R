@@ -10,7 +10,6 @@ library(ggplot2)
 
 
 dataset_name = "10X_multiome"
-refrence_dataset = "TMPDATA/reference/pbmc_10k_v3.rds"
 
 input_folder = paste0("TMPDATA/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
