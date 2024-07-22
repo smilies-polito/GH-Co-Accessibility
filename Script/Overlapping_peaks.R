@@ -77,8 +77,8 @@ peaks_gene_df <- data.frame(
 peaks_gene_df <- peaks_gene_df[!duplicated(peaks_gene_df$peaks),]
 
 
-write.csv(x = peaks_gene_df, file = paste0(output_folder, "peaks_associations/peaks_to_gene.csv"), row.names = FALSE)
-write.csv(x = peaks_GH_df, file = paste0(output_folder, "peaks_associations/peaks_to_GH.csv"), row.names = FALSE)
+write.csv(x = peaks_gene_df, file = paste0(output_folder, "associations/peaks_to_gene.csv"), row.names = FALSE)
+write.csv(x = peaks_GH_df, file = paste0(output_folder, "associations/peaks_to_GH.csv"), row.names = FALSE)
 #######
 
 
