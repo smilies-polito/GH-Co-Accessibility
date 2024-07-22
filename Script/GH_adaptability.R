@@ -134,6 +134,7 @@ conns <- readRDS("TMPDATA/conns_10k_Multiome_X")
 peaks_gene_df <- read.csv(file = paste0(input_folder,"peaks_associations/peaks_to_gene.csv"),header = TRUE)
 peaks_GH_df <- read.csv(file = paste0(input_folder,"peaks_associations/peaks_to_GH.csv"),header = TRUE)
 
+conns <- conns %>%filter(coaccess >0)
 
 conns_translated <- conns %>% left_join(peaks_GH_df, by = c("Peak1"="peaks")) %>%  left_join(peaks_gene_df, by = c("Peak2"="peaks"))
 
@@ -145,6 +146,23 @@ unique_conserved_associations <- GH_score[GH_score$association %in% conns_transl
 
 write.csv(x = conserved_associations, file = paste0(output_folder, "associations/conserved_associations.csv"), row.names = FALSE)
 write.csv(x = peaks_GH_df, file = paste0(output_folder, "associations/unique_conserved_associations.csv"), row.names = FALSE)
+
+
+##############
+
+
+information_per_association <- conserved_associations %>%   
+                                group_by(association) %>%
+                                summarise(mean_coaccess = mean(coaccess))
+
+information_per_association <- information_per_association %>%  
+                              left_join(GH_score, by = c("association"="association"))
+
+ggplot(information_per_association) + geom_density(aes(x=mean_coaccess)) + geom_density(data = information_per_association %>% filter(is_elite == 1),aes(x=mean_coaccess, color = "red")) #+ geom_density(data = conserved_associations, aes(x=coaccess, color= "red"))# +  ggplot2::xlim(0, 1000000) +  geom_vline(xintercept = c(30000,50000), color="red") #%>%  geom_vline(xintercept = 50000)
+
+ggplot(conserved_associations) + geom_density(aes(x=coaccess)) # +  ggplot2::xlim(0, 1000000) +  geom_vline(xintercept = c(30000,50000), color="red") #%>%  geom_vline(xintercept = 50000)
+
+
 
 
 
