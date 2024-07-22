@@ -39,7 +39,7 @@ specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_sele
       cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 0)
     }else{
       expression_vector <- SEU@assays$GH@counts[1, ]
-      cell_type_table$Accessibility <- ifelse(expression_vector != 0, 0, 0)
+      cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 1)
     }
     # Create binary column for cell type matching
     cell_type_table <- cell_type_table %>%
