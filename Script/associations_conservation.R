@@ -1,6 +1,7 @@
 library(dplyr)
 library(tidyr)
 
+dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
 conns <- read.csv(file=paste0(input_folder,"connections/connection_table.csv"))
