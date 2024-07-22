@@ -59,8 +59,8 @@ dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
 
+SEU_obj = readRDS(paste0(input_folder, "R_objects/processed_ATAC_seurat.rds"))
 cell_type_table <- read.csv(file = paste0(input_folder,"cell_type_table.csv"),header = TRUE)
-
 
 
 #### specificity
