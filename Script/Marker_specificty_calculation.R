@@ -83,6 +83,7 @@ specificty_table <- data.frame(Cell_Type = cell_types_names, Marker = gene_marke
 
 ## CD4 +
 cell_type_list <-  c( "CD4 Naive")
+print(cell_type_list)
 CCR7_spec <- c(specificity_analysis(SEU = SEU_obj, cell_type_table, cell_type_list, gene_selected = "CCR7", connections = GH_score, elite=FALSE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = GH_score, elite=TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = unique_conserved_associations))
@@ -97,29 +98,34 @@ CD4_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD
 
 # CD8 +
 cell_type_list <-  c( "CD8 Naive", "CD8 effector")
+print(cell_type_list)
 CD8A_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = GH_score, elite=FALSE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = GH_score, elite=TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = unique_conserved_associations))
 
 # CD14 + 
 cell_type_list <-  c( "CD14+ Monocytes","CD16+ Monocytes")
+print(cell_type_list)
 CD14_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = GH_score, elite=FALSE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = GH_score, elite=TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = unique_conserved_associations))
 
 cell_type_list <-  c("CD16+ Monocytes")
+print(cell_type_list)
 MS4A7_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = GH_score, elite=FALSE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = GH_score, elite=TRUE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = unique_conserved_associations))
 
 #NK cells
 cell_type_list <-  c( "NK dim", "NK bright")
-CCR7_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = GH_score, elite=FALSE), 
+print(cell_type_list)
+GNLY_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = GH_score, elite=FALSE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = GH_score, elite=TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = unique_conserved_associations))
 
 # dendritic
 cell_type_list <-  c( "Dendritic cell")
+print(cell_type_list)
 FCER1A_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = GH_score, elite=FALSE), 
                  specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = GH_score, elite=TRUE), 
                  specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = unique_conserved_associations))
@@ -130,6 +136,7 @@ CST3_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "C
 
 #B cells
 cell_type_list <-  c( "B cell progenitor", "pre-B cell")
+print(cell_type_list)
 MS4A1_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = GH_score, elite=FALSE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = GH_score, elite=TRUE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = unique_conserved_associations))
