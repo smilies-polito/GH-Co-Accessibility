@@ -70,7 +70,9 @@ connection_matrix <- sparseMatrix(
 connection_matrix <- connection_matrix[rowSums(connection_matrix) !=0,]
 
 print("Computing GH_matrix")
-matrix <- GetAssayData(SEU_obj, slot = "counts", assay = "ATAC")
+matrix <- GetAssayData(SEU_obj, layer = "counts", assay = "ATAC")
+print(dim(matrix))
+matrix <- matrix[rownames(matrix) %in% colnames(connection_matrix),]
 GH_cells_matrix <- connection_matrix %*% matrix
 
 SEU_obj[["GH"]] <- CreateAssayObject(GH_cells_matrix)
