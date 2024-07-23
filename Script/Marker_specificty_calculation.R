@@ -7,15 +7,10 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-specificity_raw <- function(true_values, predicted_values){
-  
-  # Calculate True Positives (TP), True Negatives (TN), False Positives (FP), and False Negatives (FN)
-  TP <- sum(true_values == 1 & predicted_values == 1)
-  TN <- sum(true_values == 0 & predicted_values == 0)
-  FP <- sum(true_values == 0 & predicted_values == 1)
-  FN <- sum(true_values == 1 & predicted_values == 0)
-  
-  # Calculate Specificity
+# Function to calculate specificity
+specificity_raw <- function(true_values, predicted_values) {
+  TN <- sum(!true_values & !predicted_values)
+  FP <- sum(!true_values & predicted_values)
   specificity <- TN / (TN + FP)
   return(specificity)
 }
@@ -29,33 +24,33 @@ specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_sele
   }
   
   # Initialize list to hold specificity scores
-  acc_spec <- numeric()
+  unique_gene_ids <- unique(gene_GHs$GHid)
+  acc_spec <- numeric(length(unique_gene_ids))
+  
+  # Extract expression data only once
+  counts <- SEU@assays$GH@counts
+  
+  # Create binary column for cell type matching
+  cell_type_table <- cell_type_table %>%
+    mutate(bin_ct = as.integer(Predicted_ID %in% cell_type_list))
   
   # Process each gene
-  for (gh in unique(gene_GHs$GHid)) {
-    # Create expression vector for the gene
-    if (gh %in% rownames(SEU@assays$GH@counts)){
-      expression_vector <- SEU@assays$GH@counts[gh, ]
-      cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 0)
-    }else{
-      expression_vector <- SEU@assays$GH@counts[1, ]
-      cell_type_table$Accessibility <- ifelse(expression_vector != 0, 1, 1)
+  for (i in seq_along(unique_gene_ids)) {
+    gh <- unique_gene_ids[i]
+    if (gh %in% rownames(counts)) {
+      expression_vector <- counts[gh, ]
+      cell_type_table$Accessibility <- as.integer(expression_vector != 0)
+    } else {
+      cell_type_table$Accessibility <- 1L  # Assuming a fallback value of 1 for missing genes
     }
-    # Create binary column for cell type matching
-    cell_type_table <- cell_type_table %>%
-      mutate(bin_ct = ifelse(Predicted_ID %in% cell_type_list, 1, 0))
-    
     # Calculate and store specificity
-    acc_spec <- c(acc_spec, specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility))
+    acc_spec[i] <- specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility)
   }
-  
   
   # Calculate the mean specificity
   mean_spec <- mean(acc_spec)
   
-  # Calculate and return the final results
-  result <- mean_spec
-  return(result)
+  return(mean_spec)
 }
 
 
