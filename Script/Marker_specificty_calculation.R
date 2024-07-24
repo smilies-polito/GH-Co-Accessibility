@@ -70,7 +70,7 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
     
     # Create binary column for cell type matching
     cell_type_table <- cell_type_table %>%
-      mutate(bin_ct = as.integer(Predicted_ID %in% cell_type_list))
+      mutate(bin_ct = as.integer(Predicted_ID %in% celltype))
     
     # Process each gene
     for (i in seq_along(unique_gene_ids)) {
@@ -115,13 +115,21 @@ unique_conserved_associations <- read.csv(file = paste0(input_folder,"associatio
 GH_score <- read.csv(file = "TMPDATA/Genehancer/GeneHancer_AnnotSV_gene_association_scores_v5.15.txt", sep = "\t")
 
 
-cell_types_names <- c("CD4+ T cells", "CD4+ T cells", "CD4+ T cells", "CD8+ T cells", "Monocytes","Monocytes", "NK cells", "Dendritic cells", " Dendritic cells", "B cells")
+cell_types_names <- c("CD4+ T cells", "CD4+ T cells", "CD4+ T cells", "CD8+ T cells", "Monocytes","CD16+ Monocytes", "NK cells", "Dendritic cells", " Dendritic cells", "B cells")
 gene_marker_names <- c("CCR7", "IL7R", "CD4","CD8A", "CD14", "MS4A7","GNLY", "FCER1A", "CST3", "MS4A1")
 
 specificty_table <- data.frame(Cell_Type = cell_types_names, Marker = gene_marker_names)
+cell_type_list <- list(
+  "CD4+ T cell" = c( "CD4 Naive"),
+  "CD8+ T cells" =  c( "CD8 Naive", "CD8 effector"),
+  "Monocytes" = c("CD4 Naive"),
+  "CD16+ Monocytes" = c("CD16+ Monocytes"),
+  "NK cells" = c( "NK dim", "NK bright"),
+  "Dendritic cells" =  c( "Dendritic cell"),
+  "B cells" = c( "B cell progenitor", "pre-B cell")
+)
 
 GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
-
 
 
 if(FALSE){## CD4 +
