@@ -84,7 +84,7 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
       # Calculate and store specificity
       acc_spec[i] <- specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility)
     }
-    gene_GHs <- gene_GHs %>%  mutate(Conserved = my_list)
+    gene_GHs <- gene_GHs %>%  mutate(Conserved = acc_spec)
     print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$estimate)
     print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$p.value)
     
