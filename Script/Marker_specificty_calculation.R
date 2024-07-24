@@ -61,9 +61,6 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
   for (gene_selected in specificty_table$Marker){
     celltype <- specificty_table[specificty_table$Marker == gene_selected,]$Cell_Type
     gene_GHs <- connections %>% filter(symbol == gene_selected)
-    if (elite) {
-      gene_GHs <- gene_GHs %>% filter(is_elite == 1)
-    }
     # Initialize list to hold specificity scores
     unique_gene_ids <- unique(gene_GHs$GHid)
     acc_spec <- numeric(length(unique_gene_ids))
