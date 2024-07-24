@@ -85,7 +85,7 @@ CCR7_spec <- c(specificity_analysis(SEU = SEU_obj, cell_type_table, cell_type_li
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = GH_score, elite=TRUE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = GH_score, elite=TRUE, only_overlap = TRUE), 
-               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = unique_conserved_associations),
+               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = unique_conserved_associations, elite = FALSE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CCR7", connections = unique_conserved_associations, elite = TRUE)
                )
 
@@ -93,7 +93,7 @@ IL7R_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "I
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "IL7R", connections = GH_score, elite=TRUE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "IL7R", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "IL7R", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "IL7R", connections = unique_conserved_associations),
+               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "IL7R", connections = unique_conserved_associations, elite = FALSE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "IL7R", connections = unique_conserved_associations, elite = TRUE)
               )
 
@@ -101,7 +101,7 @@ CD4_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = GH_score, elite=TRUE),
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-              specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = unique_conserved_associations),
+              specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = unique_conserved_associations, elite = FALSE),
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = unique_conserved_associations, elite = TRUE))
 
 
@@ -112,7 +112,7 @@ CD8A_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "C
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = GH_score, elite=TRUE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = unique_conserved_associations),
+               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = unique_conserved_associations, elite = FALSE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD8A", connections = unique_conserved_associations, elite = TRUE))
 
 # CD14 + 
@@ -122,7 +122,7 @@ CD14_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "C
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = GH_score, elite=TRUE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = unique_conserved_associations),
+               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = unique_conserved_associations, elite = FALSE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD14", connections = unique_conserved_associations, elite = TRUE))
 
 cell_type_list <-  c("CD16+ Monocytes")
@@ -131,7 +131,7 @@ MS4A7_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = GH_score, elite=TRUE),
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = unique_conserved_associations),
+                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = unique_conserved_associations, elite = FALSE),
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A7", connections = unique_conserved_associations, elite = TRUE))
 
 #NK cells
@@ -141,7 +141,7 @@ GNLY_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "G
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = GH_score, elite=TRUE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = unique_conserved_associations),
+               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = unique_conserved_associations, elite = FALSE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "GNLY", connections = unique_conserved_associations, elite = TRUE))
 
 # dendritic
@@ -151,14 +151,14 @@ FCER1A_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, 
                  specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = GH_score, elite=TRUE),
                  specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                  specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = unique_conserved_associations),
+                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = unique_conserved_associations, elite = FALSE),
                  specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "FCER1A", connections = unique_conserved_associations, elite = TRUE))
 
 CST3_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = GH_score, elite=FALSE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = GH_score, elite=TRUE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = unique_conserved_associations),
+               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = unique_conserved_associations, elite = FALSE),
                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CST3", connections = unique_conserved_associations, elite = TRUE))
 
 #B cells
@@ -168,7 +168,7 @@ MS4A1_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = GH_score, elite=TRUE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = GH_score, elite=FALSE, only_overlap = TRUE), 
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = GH_score, elite=TRUE, only_overlap = TRUE),
-                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = unique_conserved_associations),
+                specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = unique_conserved_associations, elite = FALSE),
                 specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "MS4A1", connections = unique_conserved_associations, elite = TRUE))
 
 
