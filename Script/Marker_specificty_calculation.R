@@ -56,6 +56,53 @@ specificity_analysis <- function(SEU, cell_type_table, cell_type_list, gene_sele
 }
 
 
+specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_list, specificty_table, connections) {
+  # Filter gene scores based on the selected gene
+  for (gene_selected in specificty_table$Marker){
+    celltype <- specificty_table[specificty_table$Marker == gene_selected,]$Cell_Type
+    gene_GHs <- connections %>% filter(symbol == gene_selected)
+    if (elite) {
+      gene_GHs <- gene_GHs %>% filter(is_elite == 1)
+    }
+    # Initialize list to hold specificity scores
+    unique_gene_ids <- unique(gene_GHs$GHid)
+    acc_spec <- numeric(length(unique_gene_ids))
+    
+    # Extract expression data only once
+    counts <- SEU@assays$GH@counts
+    
+    # Create binary column for cell type matching
+    cell_type_table <- cell_type_table %>%
+      mutate(bin_ct = as.integer(Predicted_ID %in% cell_type_list))
+    
+    # Process each gene
+    for (i in seq_along(unique_gene_ids)) {
+      gh <- unique_gene_ids[i]
+      if (gh %in% rownames(counts)) {
+        expression_vector <- counts[gh, ]
+        cell_type_table$Accessibility <- as.integer(expression_vector != 0)
+      } else {
+        cell_type_table$Accessibility <- 1L  # Assuming a fallback value of 1 for missing genes
+      }
+      # Calculate and store specificity
+      acc_spec[i] <- specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility)
+    }
+    gene_GHs <- gene_GHs %>%  mutate(Conserved = my_list)
+    print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$estimate)
+    print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$p.value)
+    
+    if (gene_selected == specificty_table$Marker[1]){
+      final_GH_specificty <- gene_GHs
+    }else{
+      final_GH_specificty <- rbind(final_GH_specificty,gene_GHs)
+    }
+  }
+  return(final_GH_specificty)
+}
+
+
+
+
 dataset_name = "10X_multiome"
 input_folder = paste0("TMPResults/",dataset_name,"/")
 output_folder = paste0("TMPResults/",dataset_name,"/")
@@ -76,9 +123,11 @@ gene_marker_names <- c("CCR7", "IL7R", "CD4","CD8A", "CD14", "MS4A7","GNLY", "FC
 
 specificty_table <- data.frame(Cell_Type = cell_types_names, Marker = gene_marker_names)
 
+GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
 
 
-## CD4 +
+
+if(FALSE){## CD4 +
 cell_type_list <-  c( "CD4 Naive")
 print(cell_type_list)
 CCR7_spec <- c(specificity_analysis(SEU = SEU_obj, cell_type_table, cell_type_list, gene_selected = "CCR7", connections = GH_score, elite=FALSE), 
@@ -103,7 +152,6 @@ CD4_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = GH_score, elite=TRUE, only_overlap = TRUE),
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = unique_conserved_associations, elite = FALSE),
               specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "CD4", connections = unique_conserved_associations, elite = TRUE))
-
 
 # CD8 +
 cell_type_list <-  c( "CD8 Naive", "CD8 effector")
@@ -175,7 +223,9 @@ MS4A1_spec <- c(specificity_analysis(SEU_obj, cell_type_table, cell_type_list, "
 numbers <- rbind(CCR7_spec, IL7R_spec, CD4_spec, CD8A_spec, CD14_spec, MS4A7_spec, GNLY_spec, FCER1A_spec, CST3_spec, MS4A1_spec)
 numbers <- as.data.frame(numbers)
 colnames(numbers) <- c("All_GH", "Elite_GH", "All_GH_op", "Elite_GH_op", "Conserved", "Conserved_elite")
-
 specificty_table <- cbind(specificty_table, numbers)
-
 write.csv(x = specificty_table, file = paste0(output_folder, "specificty_table.csv"))
+
+}
+
+write.csv(x = GH_elements_specificty, file = paste0(output_folder, "specificty_table.csv"))

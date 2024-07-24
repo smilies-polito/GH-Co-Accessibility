@@ -163,7 +163,14 @@ ggplot(information_per_association) + geom_density(aes(x=mean_coaccess)) + geom_
 
 ggplot(conserved_associations) + geom_density(aes(x=coaccess)) # +  ggplot2::xlim(0, 1000000) +  geom_vline(xintercept = c(30000,50000), color="red") #%>%  geom_vline(xintercept = 50000)
 
+###########
 
+
+
+gene_GHs <- unique_conserved_associations %>% filter(symbol == "CD14")
+my_list <- sample(c(0, 1:20), 27, replace = TRUE)
+gene_GHs <- gene_GHs %>%  mutate(Conserved = my_list
+                                 )
 
 
 
