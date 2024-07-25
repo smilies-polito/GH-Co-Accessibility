@@ -159,7 +159,7 @@ cell_type_list <- list(
   "B cells" = c( "B cell progenitor", "pre-B cell")
 )
 
-new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, connections)
+new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
 write.csv(x = new_copnnections, file = paste0(output_folder, "accessibility_expression_correlation.csv"))
 
 GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
