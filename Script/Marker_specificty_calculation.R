@@ -98,6 +98,33 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
 }
 
 
+acc_expr_correlation <- function(SEU, cell_type_table, connections) {
+  # Filter gene scores based on the selected gene
+    # Extract expression data only once
+  for (i in 1:nrow(connections)){
+    gene <- connections[i,]$symbol
+    GH <- connections[i,]$GHid
+    counts <- SEU@assays$GH@counts
+    GH_counts <- counts[GH, ]
+    GH_counts[GH_counts > 0] <- 1
+    specific_table <- cell_type_table
+    specific_table <- specific_table %>% mutate(accessibility = GH_counts)
+    counts <- SEU@assays$RNA@counts
+    gene_counts <- counts[gene, ]
+    specific_table <- specific_table %>% mutate(expression = gene_counts)
+    correlation <- (cor.test(specific_table$accessibility,specific_table$expression)$estimate)
+    pvalue <- (cor.test(specific_table$accessibility,specific_table$expression)$p.value)
+    if (i ==1){
+      corr_list <- c(correlation)
+      p_list <- c(pvalue)
+    }else{
+      corr_list <- c(corr_list, correlation)
+      p_list <- c(p_list, pvalue)
+    }
+  }
+  connections <- connections <- mutate(correlation = corr_list, pvalue = p_list)
+  return(connections)
+}
 
 
 dataset_name = "10X_multiome"
@@ -128,6 +155,9 @@ cell_type_list <- list(
   "Dendritic cells" =  c( "Dendritic cell"),
   "B cells" = c( "B cell progenitor", "pre-B cell")
 )
+
+new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, connections)
+write.csv(x = new_copnnections, file = paste0(output_folder, "accessibility_expression_correlation.csv"))
 
 GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
 

@@ -169,9 +169,20 @@ ggplot(conserved_associations) + geom_density(aes(x=coaccess)) # +  ggplot2::xli
 
 gene_GHs <- unique_conserved_associations %>% filter(symbol == "CD14")
 my_list <- sample(c(0, 1:20), 27, replace = TRUE)
-gene_GHs <- gene_GHs %>%  mutate(Conserved = my_list
-                                 )
+gene_GHs <- gene_GHs %>%  mutate(Conserved = my_list)
 
+
+gene_GHs_2 <- unique_conserved_associations %>% filter(symbol == "CD4")
+my_list <- sample(c(0, 1:20), dim(gene_GHs_2)[1], replace = TRUE)
+gene_GHs_2 <- gene_GHs_2 %>%  mutate(Conserved = my_list)
+
+final <- rbind(gene_GHs,gene_GHs_2)
+
+for (i in 1:nrow(unique_conserved_associations)){
+  print(i)
+}
+gene <- unique_conserved_associations[i,]$symbol
+gene <- unique_conserved_associations[i,]$GHid
 
 
 
