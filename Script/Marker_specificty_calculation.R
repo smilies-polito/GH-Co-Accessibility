@@ -107,16 +107,20 @@ acc_expr_correlation <- function(SEU, cell_type_table, connections) {
   for (i in 1:nrow(connections)){
     gene <- connections[i,]$symbol
     GH <- connections[i,]$GHid
-    
-    GH_counts <- counts[GH, ]
-    GH_counts[GH_counts > 0] <- 1
-    specific_table <- cell_type_table
-    specific_table <- specific_table %>% mutate(accessibility = GH_counts)
-    
-    gene_counts <- counts_RNA[gene, ]
-    specific_table <- specific_table %>% mutate(expression = gene_counts)
-    correlation <- (cor.test(specific_table$accessibility,specific_table$expression)$estimate)
-    pvalue <- (cor.test(specific_table$accessibility,specific_table$expression)$p.value)
+    if (gene %in% rownames(counts_RNA) & GH %in% rownames(counts)){
+      GH_counts <- counts[GH, ]
+      GH_counts[GH_counts > 0] <- 1
+      specific_table <- cell_type_table
+      specific_table <- specific_table %>% mutate(accessibility = GH_counts)
+      
+      gene_counts <- counts_RNA[gene, ]
+      specific_table <- specific_table %>% mutate(expression = gene_counts)
+      correlation <- (cor.test(specific_table$accessibility,specific_table$expression)$estimate)
+      pvalue <- (cor.test(specific_table$accessibility,specific_table$expression)$p.value)
+    }else{
+      correlation <- NA
+      pvalue <- NA
+    }
     if (i ==1){
       corr_list <- c(correlation)
       p_list <- c(pvalue)
@@ -124,7 +128,6 @@ acc_expr_correlation <- function(SEU, cell_type_table, connections) {
       corr_list <- c(corr_list, correlation)
       p_list <- c(p_list, pvalue)
     }
-  }
   connections <- connections <- mutate(correlation = corr_list, pvalue = p_list)
   return(connections)
 }
