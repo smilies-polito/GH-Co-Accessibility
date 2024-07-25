@@ -128,6 +128,7 @@ acc_expr_correlation <- function(SEU, cell_type_table, connections) {
       corr_list <- c(corr_list, correlation)
       p_list <- c(p_list, pvalue)
     }
+  }
   connections <- connections <- mutate(correlation = corr_list, pvalue = p_list)
   return(connections)
 }
