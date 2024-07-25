@@ -85,8 +85,8 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
       acc_spec[i] <- specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility)
     }
     gene_GHs <- gene_GHs %>%  mutate(Conserved = acc_spec)
-    print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$estimate)
-    print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$p.value)
+  #  print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$estimate)
+  #  print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$p.value)
     
     if (gene_selected == specificty_table$Marker[1]){
       final_GH_specificty <- gene_GHs
@@ -101,16 +101,19 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
 acc_expr_correlation <- function(SEU, cell_type_table, connections) {
   # Filter gene scores based on the selected gene
     # Extract expression data only once
+  counts <- SEU@assays$GH@counts
+  counts_RNA <- SEU@assays$RNA@counts
+  
   for (i in 1:nrow(connections)){
     gene <- connections[i,]$symbol
     GH <- connections[i,]$GHid
-    counts <- SEU@assays$GH@counts
+    
     GH_counts <- counts[GH, ]
     GH_counts[GH_counts > 0] <- 1
     specific_table <- cell_type_table
     specific_table <- specific_table %>% mutate(accessibility = GH_counts)
-    counts <- SEU@assays$RNA@counts
-    gene_counts <- counts[gene, ]
+    
+    gene_counts <- counts_RNA[gene, ]
     specific_table <- specific_table %>% mutate(expression = gene_counts)
     correlation <- (cor.test(specific_table$accessibility,specific_table$expression)$estimate)
     pvalue <- (cor.test(specific_table$accessibility,specific_table$expression)$p.value)
