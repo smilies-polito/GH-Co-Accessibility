@@ -180,8 +180,8 @@ print(table_2)
 GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% unique_conserved_associations$association)
 table_3 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Conserved = mean(Conserved))
 print(table_3)
-final_table <- cbind(table,table_2)
-final_table <- cbind(final_table,table_3)
+final_table <- left_join(table,table_2, by = ("symbol"="symbol"))
+final_table <- left_join(final_table,table_3, by = ("symbol"="symbol"))
 write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
 
 
