@@ -180,7 +180,8 @@ table_2 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Elite =
 GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% unique_conserved_associations$association)
 table_3 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Conserved = mean(Conserved))
 
-final_table <- cbind(table,table_2, table_3)
+final_table <- cbind(table,table_2)
+final_table <- cbind(final_table,table_3)
 write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
 
 if(FALSE){## CD4 +
