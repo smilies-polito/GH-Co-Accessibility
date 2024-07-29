@@ -198,6 +198,7 @@ for(q in quantile[2:4]){
   final_table <- left_join(final_table,table_x, by = ("symbol"="symbol"))
   
 }
+write.csv(x = GH_elements_specificty, file = paste0(output_folder, "element_specificty.csv"))
 
 
 
