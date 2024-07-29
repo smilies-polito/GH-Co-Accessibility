@@ -194,7 +194,7 @@ for(q in quantile[2:4]){
   qunatile_association <- unique_conserved_associations %>% filter(mean_coaccess >= q) 
   GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% qunatile_association$association)
   table_x <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Conserved_x = mean(Conserved))
-  colnames(table_x)[colnames(table_x)== "Conserved_x"] <- paste0("Conserved", round(q))
+  colnames(table_x)[colnames(table_x)== "Conserved_x"] <- paste0("Conserved", round(q,digits = 3))
   final_table <- left_join(final_table,table_x, by = ("symbol"="symbol"))
   
 }
