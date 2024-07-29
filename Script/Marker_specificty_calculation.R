@@ -144,7 +144,7 @@ cell_type_table <- read.csv(file = paste0(input_folder,"cell_type_table.csv"),he
 
 conns <- read.csv(file=paste0(input_folder,"connections/connection_table.csv"))
 conns <- conns %>% filter(coaccess > 0)
-quantile <- quantile(quantile(conns_translated$coaccess))
+quantile <- quantile(quantile(conns$coaccess))
 
 
 #### specificity
