@@ -191,9 +191,10 @@ final_table <- left_join(final_table,table_3, by = ("symbol"="symbol"))
 write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
 
 for(q in quantile[2:4]){
-  qunatile_association <- unique_conserved_associations %>% filter(mean_coaccess >= q) 
+  qunatile_association <- unique_conserved_associations %>% filter(mean_coaccess > q) 
   GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% qunatile_association$association)
-  table_x <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(paste0("Conserved", round(q)) = mean(Conserved))
+  table_x <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Conserved_x = mean(Conserved))
+  colnames(table_x)[colnames(table_x)== "Conserved_x"] <- paste0("Conserved", round(q))
   final_table <- left_join(final_table,table_x, by = ("symbol"="symbol"))
   
 }
