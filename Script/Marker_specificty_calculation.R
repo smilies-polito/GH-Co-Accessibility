@@ -103,10 +103,11 @@ acc_expr_correlation <- function(SEU, cell_type_table, connections) {
     # Extract expression data only once
   counts <- SEU@assays$GH@counts
   counts_RNA <- SEU@assays$RNA@counts
-  
+  nro <- nrow(connections)
   for (i in 1:nrow(connections)){
     gene <- connections[i,]$symbol
     GH <- connections[i,]$GHid
+    print(paste0(i, "/", nro))
     if (gene %in% rownames(counts_RNA) & GH %in% rownames(counts)){
       GH_counts <- counts[GH, ]
       GH_counts[GH_counts > 0] <- 1
@@ -118,8 +119,8 @@ acc_expr_correlation <- function(SEU, cell_type_table, connections) {
       correlation <- (cor.test(specific_table$accessibility,specific_table$expression)$estimate)
       pvalue <- (cor.test(specific_table$accessibility,specific_table$expression)$p.value)
     }else{
-      correlation <- NA
-      pvalue <- NA
+      correlation <- 0
+      pvalue <- 0
     }
     if (i ==1){
       corr_list <- c(correlation)
@@ -140,7 +141,7 @@ output_folder = paste0("TMPResults/",dataset_name,"/")
 
 SEU_obj = readRDS(paste0(input_folder, "R_objects/processed_ATAC_seurat.rds"))
 cell_type_table <- read.csv(file = paste0(input_folder,"cell_type_table.csv"),header = TRUE)
-
+ 
 
 #### specificity
 print("Computing specificity")
@@ -162,10 +163,11 @@ cell_type_list <- list(
   "Dendritic cells" =  c( "Dendritic cell"),
   "B cells" = c( "B cell progenitor", "pre-B cell")
 )
-
+print("correlation accessibility correlation")
 new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
 write.csv(x = new_copnnections, file = paste0(output_folder, "accessibility_expression_correlation.csv"))
 
+print("All elements specificity")
 GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
 
 
