@@ -173,16 +173,18 @@ GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_ta
 write.csv(x = GH_elements_specificty, file = paste0(output_folder, "element_specificty.csv"))
 
 table <- GH_elements_specificty %>%  group_by(symbol) %>% summarise(All = mean(Conserved))
-
+print(table)
 GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(is_elite > 0)
 table_2 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Elite = mean(Conserved))
-
+print(table_2)
 GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% unique_conserved_associations$association)
 table_3 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Conserved = mean(Conserved))
-
+print(table_3)
 final_table <- cbind(table,table_2)
 final_table <- cbind(final_table,table_3)
 write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
+
+
 
 if(FALSE){## CD4 +
 cell_type_list <-  c( "CD4 Naive")
