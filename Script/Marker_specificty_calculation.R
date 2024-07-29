@@ -164,11 +164,14 @@ cell_type_list <- list(
   "B cells" = c( "B cell progenitor", "pre-B cell")
 )
 print("correlation accessibility correlation")
-new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
-write.csv(x = new_copnnections, file = paste0(output_folder, "accessibility_expression_correlation.csv"))
+#new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
 
 print("All elements specificity")
 GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
+#GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = GH_score)
+write.csv(x = GH_elements_specificty, file = paste0(output_folder, "specificty_table.csv"))
+
+
 
 
 if(FALSE){## CD4 +
@@ -272,4 +275,3 @@ write.csv(x = specificty_table, file = paste0(output_folder, "specificty_table.c
 
 }
 
-write.csv(x = GH_elements_specificty, file = paste0(output_folder, "specificty_table.csv"))
