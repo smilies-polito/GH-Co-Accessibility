@@ -141,7 +141,11 @@ output_folder = paste0("TMPResults/",dataset_name,"/")
 
 SEU_obj = readRDS(paste0(input_folder, "R_objects/processed_ATAC_seurat.rds"))
 cell_type_table <- read.csv(file = paste0(input_folder,"cell_type_table.csv"),header = TRUE)
- 
+
+conns <- read.csv(file=paste0(input_folder,"connections/connection_table.csv"))
+conns <- conns %>% filter(coaccess > 0)
+quantile <- quantile(quantile(conns_translated$coaccess))
+
 
 #### specificity
 print("Computing specificity")
@@ -168,6 +172,8 @@ print("correlation accessibility correlation")
 #new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
 
 print("All elements specificity")
+
+
 GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = GH_score)
 #GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = GH_score)
 write.csv(x = GH_elements_specificty, file = paste0(output_folder, "element_specificty.csv"))
@@ -183,6 +189,15 @@ print(table_3)
 final_table <- left_join(table,table_2, by = ("symbol"="symbol"))
 final_table <- left_join(final_table,table_3, by = ("symbol"="symbol"))
 write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
+
+for(q in quantile[2:4]){
+  qunatile_association <- unique_conserved_associations %>% filter(mean_coaccess >= q) 
+  GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% qunatile_association$association)
+  table_x <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(paste0("Conserved", round(q)) = mean(Conserved))
+  final_table <- left_join(final_table,table_x, by = ("symbol"="symbol"))
+  
+}
+
 
 
 
