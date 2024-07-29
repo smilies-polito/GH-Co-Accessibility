@@ -148,6 +148,7 @@ print("Computing specificity")
 
 unique_conserved_associations <- read.csv(file = paste0(input_folder,"associations/unique_conserved_associations.csv"),header = TRUE)
 GH_score <- read.csv(file = "TMPDATA/Genehancer/GeneHancer_AnnotSV_gene_association_scores_v5.15.txt", sep = "\t")
+GH_score <- GH_score %>%  unite(association, GHid,symbol,sep = "_", remove=FALSE)
 
 
 cell_types_names <- c("CD4+ T cells", "CD4+ T cells", "CD4+ T cells", "CD8+ T cells", "Monocytes","CD16+ Monocytes", "NK cells", "Dendritic cells", " Dendritic cells", "B cells")
@@ -167,12 +168,20 @@ print("correlation accessibility correlation")
 #new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
 
 print("All elements specificity")
-GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = unique_conserved_associations)
+GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = GH_score)
 #GH_elements_specificty <- specificity_analysis_GH_elements(SEU_obj, cell_type_table, cell_type_list, specificty_table, connections = GH_score)
-write.csv(x = GH_elements_specificty, file = paste0(output_folder, "specificty_table.csv"))
+write.csv(x = GH_elements_specificty, file = paste0(output_folder, "element_specificty.csv"))
 
+table <- GH_elements_specificty %>%  group_by(symbol) %>% summarise(All = mean(Conserved))
 
+GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(is_elite > 0)
+table_2 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Elite = mean(Conserved))
 
+GH_elements_specificty_ex <- GH_elements_specificty %>%  filter(association %in% unique_conserved_associations$association)
+table_3 <- GH_elements_specificty_ex %>%  group_by(symbol) %>% summarise(Conserved = mean(Conserved))
+
+final_table <- cbind(table,table_2, table_3)
+write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
 
 if(FALSE){## CD4 +
 cell_type_list <-  c( "CD4 Naive")
