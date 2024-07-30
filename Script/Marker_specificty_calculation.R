@@ -129,6 +129,8 @@ acc_expr_correlation <- function(SEU, cell_type_table, connections) {
       corr_list <- c(corr_list, correlation)
       p_list <- c(p_list, pvalue)
     }
+    write.csv(x = corr_list, file = paste0("correlation.csv"))
+    write.csv(x = p_list, file = paste0("p_value.csv"))
   }
   connections <- connections <- mutate(correlation = corr_list, pvalue = p_list)
   return(connections)
@@ -169,7 +171,7 @@ cell_type_list <- list(
   "B cells" = c( "B cell progenitor", "pre-B cell")
 )
 print("correlation accessibility correlation")
-#new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
+new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
 
 print("All elements specificity")
 
