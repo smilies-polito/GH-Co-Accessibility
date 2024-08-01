@@ -23,12 +23,12 @@ unique_conserved_associations <- GH_score[GH_score$association %in% conns_transl
 write.csv(x = conns_translated, file = paste0(output_folder, "associations/conserved_associations.csv"), row.names = FALSE)
 write.csv(x = unique_conserved_associations, file = paste0(output_folder, "associations/unique_conserved_associations.csv"), row.names = FALSE)
 
-correlation_links_table$peak <- gsub("-","_",correlation_links_table$peak)
-correlation_links_table <- correlation_links_table %>% left_join(peaks_GH_df, by = c("peak"="peaks"))
-correlation_links_table <- correlation_links_table %>% unite(association, GH,gene,sep = "_", remove=FALSE) %>% filter(!is.na(GH)) 
-information_per_association_corr <- correlation_links_table %>%   
-  group_by(association) %>%
-  summarise(mean_score = mean(score), mean_zscore = mean(score), mean_p = mean(pvalue))
+#correlation_links_table$peak <- gsub("-","_",correlation_links_table$peak)
+#correlation_links_table <- correlation_links_table %>% left_join(peaks_GH_df, by = c("peak"="peaks"))
+#correlation_links_table <- correlation_links_table %>% unite(association, GH,gene,sep = "_", remove=FALSE) %>% filter(!is.na(GH)) 
+#information_per_association_corr <- correlation_links_table %>%   
+#  group_by(association) %>%
+#  summarise(mean_score = mean(score), mean_zscore = mean(score), mean_p = mean(pvalue))
 
 
 conns_translated <- conns_translated %>% filter(coaccess > 0)
@@ -48,8 +48,8 @@ information_per_association <- information_per_association %>%
 write.csv(x = conserved_associations, file = paste0(output_folder, "associations/conserved_associations_q0.csv"), row.names = FALSE)
 write.csv(x = information_per_association, file = paste0(output_folder, "associations/unique_conserved_associations_q0.csv"), row.names = FALSE)
 
-info_next <- unique_conserved_associations %>% left_join(information_per_association_corr, by = c("association"="association"))
-write.csv(x = info_next, file = paste0(output_folder, "associations/associations_info_correaltion_q0.csv"), row.names = FALSE)
+#info_next <- unique_conserved_associations %>% left_join(information_per_association_corr, by = c("association"="association"))
+#write.csv(x = info_next, file = paste0(output_folder, "associations/associations_info_correaltion_q0.csv"), row.names = FALSE)
 
 
 for (i in 2:4){
