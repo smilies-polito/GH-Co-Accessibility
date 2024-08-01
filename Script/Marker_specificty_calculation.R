@@ -97,6 +97,47 @@ specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_lis
   return(final_GH_specificty)
 }
 
+specificity_analysis_GH_elements <- function(SEU, cell_type_table, cell_type_list, specificty_table, connections) {
+  # Filter gene scores based on the selected gene
+  for (gene_selected in specificty_table$Marker){
+    celltype <- specificty_table[specificty_table$Marker == gene_selected,]$Cell_Type
+    gene_GHs <- connections %>% filter(symbol == gene_selected)
+    # Initialize list to hold specificity scores
+    unique_gene_ids <- unique(gene_GHs$GHid)
+    acc_spec <- numeric(length(unique_gene_ids))
+    
+    # Extract expression data only once
+    counts <- SEU@assays$GH@counts
+    
+    # Create binary column for cell type matching
+    cell_type_table <- cell_type_table %>%
+      mutate(bin_ct = as.integer(Predicted_ID %in% celltype))
+    
+    # Process each gene
+    for (i in seq_along(unique_gene_ids)) {
+      gh <- unique_gene_ids[i]
+      if (gh %in% rownames(counts)) {
+        expression_vector <- counts[gh, ]
+        cell_type_table$Accessibility <- as.integer(expression_vector != 0)
+      } else {
+        cell_type_table$Accessibility <- 1L  # Assuming a fallback value of 1 for missing genes
+      }
+      # Calculate and store specificity
+      acc_spec[i] <- specificity_raw(cell_type_table$bin_ct, cell_type_table$Accessibility)
+    }
+    gene_GHs <- gene_GHs %>%  mutate(Conserved = acc_spec)
+    #  print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$estimate)
+    #  print(cor.test(gene_GHs$mean_coaccess,gene_GHs$Conserved)$p.value)
+    
+    if (gene_selected == specificty_table$Marker[1]){
+      final_GH_specificty <- gene_GHs
+    }else{
+      final_GH_specificty <- rbind(final_GH_specificty,gene_GHs)
+    }
+  }
+  return(final_GH_specificty)
+}
+
 
 acc_expr_correlation <- function(SEU, cell_type_table, connections) {
   # Filter gene scores based on the selected gene
@@ -170,8 +211,13 @@ cell_type_list <- list(
   "Dendritic cells" =  c( "Dendritic cell"),
   "B cells" = c( "B cell progenitor", "pre-B cell")
 )
-print("correlation accessibility correlation")
-new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
+
+#print("correlation accessibility correlation")
+#new_copnnections <- acc_expr_correlation(SEU_obj, cell_type_table, unique_conserved_associations)
+
+
+
+
 
 print("All elements specificity")
 
@@ -202,6 +248,14 @@ for(q in quantile[2:4]){
 }
 write.csv(x = final_table, file = paste0(output_folder, "specificty_table.csv"))
 
+
+
+pbmc.markers <- FindAllMarkers(SEU_obj, assay = "RNA")
+pbmc.markers %>%
+  group_by(cluster) %>%
+  dplyr::filter(avg_log2FC > 1) %>%
+  slice_head(n = 5) %>%
+  ungroup() -> top10
 
 
 
