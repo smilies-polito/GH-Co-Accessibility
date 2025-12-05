@@ -1,5 +1,5 @@
 # Configuration fi# Default input file (fallback if dataset not in DATASET_INPUTS)
-INPUT_FILE: "/home/ldapusers/smilies/Bio/10X_multiome/pbmc_granulocyte_sorted_10k_filtered_feature_bc_matrix.h5"
+INPUT_FILE: "/home/ldapusers/smilies/Bio/single_cell/10X/10X_multiome/10k_PBMC_Multiome_nextgem_Chromium_X_filtered_feature_bc_matrix.h5"
 
 # GeneHancer reference data directory
 # This should point to the directory containing the Genehancer/ subdirectory
@@ -17,7 +17,7 @@ DATASETS:
 # Input files for each dataset
 # If a dataset is not specified here, it will use the default INPUT_FILE
 DATASET_INPUTS:
-  "10X_multiome": "/home/ldapusers/smilies/Bio/single_cell/10X/10X_multiome/pbmc_granulocyte_sorted_10k_filtered_feature_bc_matrix.h5"
+  "10X_multiome": "/home/ldapusers/smilies/Bio/single_cell/10X/10X_multiome/10k_PBMC_Multiome_nextgem_Chromium_X_filtered_feature_bc_matrix.h5"
   # Add more dataset-specific inputs:
   # "dataset2": "/path/to/dataset2.h5"
   # "dataset3": "/path/to/dataset3.h5"

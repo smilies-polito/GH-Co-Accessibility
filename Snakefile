@@ -69,7 +69,7 @@ rule run_graigh:
     log:
         "logs/{dataset}/run_graigh.log"
     script:
-        "{config['SCRIPT_DIR']}/GRAIGH.py"
+        "Script/Python/GRAIGH.py"
 
 rule run_gh_adaptability:
     input:
@@ -97,7 +97,7 @@ rule run_gh_specificity_analysis_parallel:
     log:
         "logs/{dataset}/run_gh_specificity_analysis_parallel.log"
     script:
-        "{config['SCRIPT_DIR']}/GH_specificity_analysis_parallel.py"
+        "Script/Python/GH_specificity_analysis_parallel.py"
 
 rule run_gene_gh_specificity_analysis:
     input:
@@ -111,7 +111,7 @@ rule run_gene_gh_specificity_analysis:
     log:
         "logs/{dataset}/run_gene_gh_specificity_analysis.log"
     script:
-        "{config['SCRIPT_DIR']}/gene_gh_specificity_analysis.py"
+        "Script/Python/gene_gh_specificity_analysis.py"
 
 rule run_gene_gh_correlation:
     input:
@@ -125,7 +125,7 @@ rule run_gene_gh_correlation:
     log:
         "logs/{dataset}/run_gene_gh_correlation.log"
     script:
-        "{config['SCRIPT_DIR']}/gene_gh_correlation_analysis.py"
+        "Script/Python/gene_gh_correlation_analysis.py"
 
 rule run_plot_gene_metrics:
     input:
@@ -141,4 +141,4 @@ rule run_plot_gene_metrics:
     log:
         "logs/{dataset}/run_plot_gene_metrics.log"
     script:
-        "{config['SCRIPT_DIR']}/plot_gene_metrics_comparison.py"
+        "Script/Python/plot_gene_metrics_comparison.py"

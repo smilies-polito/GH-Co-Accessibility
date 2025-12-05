@@ -31,6 +31,9 @@ GDCdata/
 .snakemake/
 Script/python/__pycahe__/
 Script/R/
+logs/
+
+WORKFLOW_COMPLETE.md
 
 
 .Rproj.user
