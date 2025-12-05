@@ -431,6 +431,7 @@ def run_graigh_analysis(input_file, output_file, dataset='10X_multiome', genehan
     sc.tl.umap(mdata.mod['atac'])
     
     # Plot ATAC UMAP colored by clusters
+    fig, ax = plt.subplots(figsize=(10, 8))
     sc.pl.umap(
         mdata.mod['atac'],
         color="clusters",
@@ -439,13 +440,15 @@ def run_graigh_analysis(input_file, output_file, dataset='10X_multiome', genehan
         legend_loc='right margin',
         legend_fontsize=10,
         title='ATAC UMAP - Clusters',
-        figsize=(10, 8)
+        ax=ax,
+        show=False
     )
     plt.savefig(images_dir / 'ATAC_embedding.png', dpi=300, bbox_inches='tight')
     plt.close()
     
     # Plot ATAC UMAP colored by cell type if available
     if 'Predicted_ID' in mdata.mod['atac'].obs.columns:
+        fig, ax = plt.subplots(figsize=(12, 8))
         sc.pl.umap(
             mdata.mod['atac'],
             color="Predicted_ID",
@@ -454,7 +457,8 @@ def run_graigh_analysis(input_file, output_file, dataset='10X_multiome', genehan
             legend_loc='right margin',
             legend_fontsize=9,
             title='ATAC UMAP - Cell Types',
-            figsize=(12, 8)
+            ax=ax,
+            show=False
         )
         plt.savefig(images_dir / 'ATAC_embedding_celltype.png', dpi=300, bbox_inches='tight')
         plt.close()
@@ -474,6 +478,7 @@ def run_graigh_analysis(input_file, output_file, dataset='10X_multiome', genehan
     sc.tl.umap(mdata.mod['GH'])
     
     # Plot GH UMAP colored by clusters
+    fig, ax = plt.subplots(figsize=(10, 8))
     sc.pl.umap(
         mdata.mod['GH'],
         color="clusters",
@@ -482,13 +487,15 @@ def run_graigh_analysis(input_file, output_file, dataset='10X_multiome', genehan
         legend_loc='right margin',
         legend_fontsize=10,
         title='GH UMAP - Clusters',
-        figsize=(10, 8)
+        ax=ax,
+        show=False
     )
     plt.savefig(images_dir / 'GH_embedding.png', dpi=300, bbox_inches='tight')
     plt.close()
     
     # Plot GH UMAP colored by cell type if available
     if 'Predicted_ID' in mdata.mod['GH'].obs.columns:
+        fig, ax = plt.subplots(figsize=(12, 8))
         sc.pl.umap(
             mdata.mod['GH'],
             color="Predicted_ID",
@@ -497,7 +504,8 @@ def run_graigh_analysis(input_file, output_file, dataset='10X_multiome', genehan
             legend_loc='right margin',
             legend_fontsize=9,
             title='GH UMAP - Cell Types',
-            figsize=(12, 8)
+            ax=ax,
+            show=False
         )
         plt.savefig(images_dir / 'GH_embedding_celltype.png', dpi=300, bbox_inches='tight')
         plt.close()
