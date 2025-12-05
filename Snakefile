@@ -68,8 +68,8 @@ rule run_graigh:
         dataset="{dataset}"
     log:
         "logs/{dataset}/run_graigh.log"
-    shell:
-        "python3 {config['SCRIPT_DIR']}/GRAIGH.py"
+    script:
+        "{config['SCRIPT_DIR']}/GRAIGH.py"
 
 rule run_gh_adaptability:
     input:
