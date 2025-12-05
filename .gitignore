@@ -30,6 +30,8 @@ old_slurm/
 GDCdata/
 .snakemake/
 Script/python/__pycahe__/
+Script/R/
+
 
 .Rproj.user
 SEU_obj.rds

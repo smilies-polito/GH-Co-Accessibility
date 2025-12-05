@@ -1,0 +1,62 @@
+# Configuration fi# Default input file (fallback if dataset not in DATASET_INPUTS)
+INPUT_FILE: "/home/ldapusers/smilies/Bio/10X_multiome/pbmc_granulocyte_sorted_10k_filtered_feature_bc_matrix.h5"
+
+# GeneHancer reference data directory
+# This should point to the directory containing the Genehancer/ subdirectory
+GENEHANCER_PATH: "/home/ldapusers/smilies/Bio"
+
+# ============================================================
+
+# Datasets to process (can be a single string or list)
+DATASETS:
+  - "10X_multiome"
+  # Add more datasets here:
+  # - "dataset2"
+  # - "dataset3"
+
+# Input files for each dataset
+# If a dataset is not specified here, it will use the default INPUT_FILE
+DATASET_INPUTS:
+  "10X_multiome": "/home/ldapusers/smilies/Bio/single_cell/10X/10X_multiome/pbmc_granulocyte_sorted_10k_filtered_feature_bc_matrix.h5"
+  # Add more dataset-specific inputs:
+  # "dataset2": "/path/to/dataset2.h5"
+  # "dataset3": "/path/to/dataset3.h5"
+
+
+# Script directory
+SCRIPT_DIR: "Script/Python"
+
+# Analysis mode: Use metacells (True) or single-cell resolution (False)
+# Metacells provide more robust co-accessibility calculations by aggregating similar cells
+METACELLS: true
+
+# Number of threads for parallel processing in CIRCE
+# Adjust based on your available CPU cores
+THREADS: 4file for GH Adaptability Snakemake Workflow
+# ============================================================
+
+# Number of threads for parallel processing in CIRCE
+# Adjust based on your available CPU cores
+THREADS: 4
+
+# Output directories (these are created automatically)
+# TMPResults: Temporary results and intermediate files
+# Results: Final results and publication-quality figures
+# logs: Snakemake execution logs
+
+# Co-accessibility threshold (defined in GH_adaptability.py)
+# This is set in the script itself (COACCESS_THRESHOLD = 0)
+# To change it, modify the value directly in Script/Python/GH_adaptability.py
+
+# Dataset information
+DATASET: "10X_multiome"
+
+# Additional parameters can be added here as needed
+# For example:
+# COACCESS_PERCENTILE: 0.95  # Top 5% threshold for co-accessibility
+# MIN_PEAKS_PER_GH: 1        # Minimum peaks required per GH element
+
+# New lines to add to the config file
+SINGULARITY_CONTAINER: "GH_CIRCE_NEW.sif"
+# New lines to add to the config file
+SINGULARITY_BIND_PATH: "/home/ldapusers/smilies/Bio"
