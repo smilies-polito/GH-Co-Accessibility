@@ -1,0 +1,163 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%labels
+    Author martini
+    Version 1.0
+    Description Container for GH_adaptability analysis with Python, scverse, PyRanges, CIRCE, and genomic tools
+
+%environment
+    export PATH=/opt/uv/bin:$PATH
+    export PYTHONPATH=/opt/circe:$PYTHONPATH
+
+%post
+    # Minimize installation - only essentials
+    apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        vim \
+        wget \
+        curl \
+        build-essential \
+        ca-certificates \
+        software-properties-common \
+        python3 \
+        python3-pip \
+        python3-dev \
+        bedtools \
+        samtools \
+        bcftools \
+        tabix \
+        libhdf5-dev \
+        zlib1g-dev \
+        liblapack3 \
+        liblapack-dev \
+        libblas3 \
+        libblas-dev \
+        libopenblas-dev \
+        gfortran \
+        && apt-get clean \
+        && rm -rf /var/lib/apt/lists/*
+
+    # Install uv package manager
+    echo "Installing uv package manager..."
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    
+    # The installer may put uv in different locations, find it
+    if [ -f /root/.cargo/bin/uv ]; then
+        UV_PATH=/root/.cargo/bin/uv
+    elif [ -f /root/.local/bin/uv ]; then
+        UV_PATH=/root/.local/bin/uv
+    else
+        # Search for it
+        export PATH="/root/.cargo/bin:/root/.local/bin:$PATH"
+        UV_PATH=$(which uv)
+    fi
+    
+    echo "Found uv at: $UV_PATH"
+    
+    # Make uv available system-wide
+    mkdir -p /opt/uv/bin
+    if [ -n "$UV_PATH" ] && [ -f "$UV_PATH" ]; then
+        cp "$UV_PATH" /opt/uv/bin/
+        ln -sf /opt/uv/bin/uv /usr/local/bin/uv
+    fi
+    
+    # Add to PATH for this session
+    export PATH="/opt/uv/bin:/usr/local/bin:/root/.cargo/bin:/root/.local/bin:$PATH"
+    
+    # Verify uv installation
+    uv --version
+
+    # Install core scientific Python packages with uv
+    echo "Installing core Python packages with uv..."
+    uv pip install --system \
+        numpy \
+        scipy \
+        pandas \
+        matplotlib \
+        seaborn \
+        jupyter \
+        ipython \
+        notebook
+
+    # Install scverse ecosystem (single-cell analysis) with uv
+    echo "Installing scverse ecosystem with uv..."
+    uv pip install --system \
+        scanpy \
+        anndata \
+        muon \
+        mudata \
+        scvi-tools \
+        scvelo \
+        cellrank \
+        squidpy \
+        leidenalg \
+        louvain \
+        python-igraph
+
+    # Install PyRanges for genomic interval operations with uv
+    echo "Installing PyRanges with uv..."
+    uv pip install --system pyranges
+
+    # Install additional genomic analysis tools with uv
+    echo "Installing additional genomic tools with uv..."
+    uv pip install --system \
+        pysam \
+        pybedtools \
+        biopython \
+        pyBigWig \
+        cooler \
+        genomepy \
+        pybiomart
+
+    # Install PyTorch with CUDA support using uv
+    echo "Installing PyTorch with CUDA 12.1 using uv..."
+    uv pip install --system \
+        torch torchvision torchaudio \
+        --index-url https://download.pytorch.org/whl/cu121
+
+    # Install matplotlib-venn for Venn diagrams with uv
+    echo "Installing visualization tools with uv..."
+    uv pip install --system \
+        matplotlib-venn \
+        plotly \
+        bokeh \
+        altair
+
+    echo "Installing CIRCE and related tools with uv..."
+
+    # Install additional utilities with uv
+    echo "Installing additional utilities with uv..."
+    uv pip install --system \
+        h5py \
+        zarr \
+        dask \
+        joblib \
+        scikit-learn \
+        scikit-image \
+        statsmodels \
+        patsy \
+        circe-py \
+        matplotlib_venn \
+        dask distributed \
+        snakemake
+    uv pip install --system \
+        pulp==2.7.0
+        
+    pip show pulp
+    # Clean up
+    echo "Cleaning up..."
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+    uv cache clean
+
+    echo "Container build complete!"
+
+%runscript
+    echo "GH_adaptability Lite Container"
+    echo "Python 3 + scanpy + muon + pyranges + essential tools"
+    exec "$@"
+    
+    Build Instructions:
+    
+    sudo singularity build gh_container.sif GH_container.def

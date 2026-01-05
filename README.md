@@ -6,88 +6,267 @@
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Already a pro? Just edit this # GH Adaptability Analysis Pipeline
 
-## Add your files
+A Snakemake-based workflow for analyzing GeneHancer (GH) regulatory elements and their cell-type-specific adaptability using single-cell multiome (scATAC-seq + scRNA-seq) data.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Overview
+
+This pipeline performs comprehensive analysis of GeneHancer regulatory elements to identify:
+- **Co-accessibility networks** between regulatory elements and genes using CIRCE
+- **GeneHancer-gene associations** (conserved vs. cell-type-specific)
+- **Cell-type specificity** of regulatory elements
+- **Gene-GH correlation patterns** across cell types
+
+The workflow integrates chromatin accessibility and gene expression data to understand how regulatory elements function across different cell types.
+
+## Features
+
+- **Automated workflow** using Snakemake for reproducibility
+- **Metacell support** for robust co-accessibility analysis
+- **Parallel processing** for efficient computation
+- **Singularity container** support for reproducible environments
+- **Multiple dataset processing** with configurable parameters
+- **Comprehensive visualizations** (heatmaps, correlation plots)
+
+## Complete Workflow Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlabtsgroup.polito.it/root/gh-adaptability.git
-git branch -M main
-git push -uf origin main
+┌─────────────────────────────────────────────────────────────────┐
+│                      INPUT DATA (H5 file)                        │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+         ┌───────────────┴───────────────┐
+         ↓                               ↓
+┌─────────────────┐             ┌─────────────────┐
+│   run_circe     │             │   run_graigh    │
+│  (CIRCE.py)     │             │   (GRAIGH.py)   │
+└────────┬────────┘             └────────┬────────┘
+         │                               │
+         ↓                               ↓
+┌──────────────────────┐      ┌──────────────────────────────┐
+│ run_gh_adaptability  │      │ run_gh_specificity_analysis_ │
+│(GH_adaptability.py)  │      │         parallel             │
+└──────────┬───────────┘      │(GH_specificity_analysis_     │
+           │                  │      parallel.py)            │
+           ↓                  └──────────┬───────────────────┘
+    conserved_                           │
+    associations.csv                     ↓
+           │                   gh_celltype_specificity_
+           │                   matrix_parallel_remapped.csv
+           │                             │
+           └──────────┬──────────────────┘
+                      │
+         ┌────────────┴──────────────┐
+         ↓                           ↓
+┌──────────────────────────┐  ┌──────────────────────────┐
+│run_gene_gh_specificity_  │  │ run_gene_gh_correlation  │
+│      analysis            │  │ (gene_gh_correlation_    │
+│(gene_gh_specificity_     │  │    analysis.py)          │
+│    analysis.py)          │  │                          │
+└──────────┬───────────────┘  └──────────┬───────────────┘
+           │                             │
+           ↓                             ↓
+    marker_genes_               marker_genes_
+    specificity_comparison.csv  jaccard_comparison.csv
+           │                             │
+           └──────────┬──────────────────┘
+                      ↓
+           ┌─────────────────────┐
+           │ run_plot_gene_metrics│
+           │(plot_gene_metrics_   │
+           │  comparison.py)      │
+           └──────────┬───────────┘
+                      ↓
+              ┌───────────────┐
+              │  4 PNG Plots  │
+              │  in IMAGES/   │
+              └───────────────┘
 ```
 
-## Integrate with your tools
 
-- [ ] [Set up project integrations](https://gitlabtsgroup.polito.it/root/gh-adaptability/-/settings/integrations)
 
-## Collaborate with your team
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+## Requirements
 
-## Test and Deploy
+### Software Dependencies
+- Python 3.8+
+- Snakemake 7.0+
+- Singularity/Apptainer (optional, for containerized execution)
 
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Python Packages
+See `Script/Python/requirements.txt` for the complete list:
+```
+numpy
+pandas
+scipy
+matplotlib
+seaborn
+scikit-learn
+scanpy
+anndata
+umap-learn
+pyranges
+circe
+muon
+```
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+
+1. **Clone the repository:**
+```bash
+git clone <repository-url>
+cd gh-adaptability
+```
+
+2. **Install Python dependencies:**
+```bash
+pip install -r Script/Python/requirements.txt
+```
+
+3. **Build Singularity container (optional):**
+```bash
+singularity build GH_CIRCE.sif CIRCE.def
+```
+
+## Configuration
+
+Edit `config.yaml` to customize your analysis:
+
+### Key Parameters
+
+- **`INPUT_FILE`**: Path to your input `.h5` multiome data file
+- **`GENEHANCER_PATH`**: Directory containing GeneHancer reference data
+- **`DATASETS`**: List of dataset names to process
+- **`METACELLS`**: Use metacells (`true`) or single-cell resolution (`false`)
+- **`THREADS`**: Number of CPU threads for parallel processing
+
+### Example Configuration
+```yaml
+INPUT_FILE: "/path/to/your/multiome_data.h5"
+GENEHANCER_PATH: "/path/to/genehancer/data"
+DATASETS:
+  - "10X_multiome"
+  - "your_dataset"
+METACELLS: true
+THREADS: 4
+```
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Basic Execution
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Run the complete pipeline:
+```bash
+snakemake --cores 8
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### With Singularity Container
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+For reproducible execution using containers:
+```bash
+snakemake --use-singularity --cores 8
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### Dry Run
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Preview the workflow without executing:
+```bash
+snakemake -n
+```
+
+### Specific Rules
+
+Run individual analysis steps:
+```bash
+# Run only CIRCE co-accessibility analysis
+snakemake --cores 4 TMPResults/10X_multiome/circe_network_metacells.csv
+
+# Run GH adaptability analysis
+snakemake --cores 4 TMPResults/10X_multiome/analysis_metadata.log
+```
+
+### Run in Background (Screen)
+
+For long-running analyses:
+```bash
+screen -S gh_analysis
+snakemake --cores 8
+# Detach with Ctrl+A, D
+# Reattach with: screen -r gh_analysis
+```
+
+## Pipeline Steps
+
+1. **CIRCE** (`run_circe`): Computes co-accessibility networks from scATAC-seq data
+2. **GRAIGH** (`run_graigh`): Links GeneHancer elements to cells
+3. **GH Adaptability** (`run_gh_adaptability`): Identifies conserved and unique GH-gene associations
+4. **GH Specificity** (`run_gh_specificity_analysis_parallel`): Calculates cell-type specificity scores
+5. **Gene-GH Correlation** (`run_gene_gh_correlation`): Computes Jaccard similarity between gene and GH patterns
+6. **Visualization** (`run_plot_gene_metrics`): Generates heatmaps and comparison plots
+
+## Output Structure
+
+```
+TMPResults/{dataset}/
+├── circe_network_metacells.csv          # Co-accessibility network
+├── GH_cells.h5mu                        # GH-linked cell data
+├── analysis_metadata.log                # Analysis summary
+├── associations/
+│   ├── conserved_associations.csv       # Conserved GH-gene pairs
+│   └── unique_conserved_associations.csv
+├── Tables/
+│   ├── gh_celltype_specificity_matrix_parallel_remapped.csv
+│   ├── marker_genes_specificity_comparison.csv
+│   └── marker_genes_jaccard_comparison.csv
+└── IMAGES/
+    ├── specificity_heatmap.png
+    ├── jaccard_heatmap.png
+    ├── specificity_comparison.png
+    └── jaccard_comparison.png
+```
+
+## Standalone Script Usage
+
+Individual scripts can also be run standalone:
+
+```bash
+# CIRCE analysis
+python3 Script/Python/CIRCE.py --input data.h5 --output network.csv --metacells
+
+# GH adaptability analysis
+python3 Script/Python/GH_adaptability.py --input network.csv --output metadata.log
+
+# Check script-specific help
+python3 Script/Python/CIRCE.py --help
+```
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Memory errors**: Reduce `THREADS` or enable `METACELLS: true`
+2. **Missing GeneHancer data**: Verify `GENEHANCER_PATH` points to correct directory
+3. **Container issues**: Ensure `SINGULARITY_BIND_PATH` includes all data directories
+
+### Logging
+
+Check workflow logs in the `logs/` directory:
+```bash
+tail -f logs/{dataset}/run_circe.log
+```
+
+## Citation
+
+If you use this pipeline, please cite:
+- **CIRCE**: [Citation for CIRCE tool]
+- **GeneHancer**: [GeneHancer database citation]
+- **Snakemake**: Mölder et al., 2021
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+[Specify your license here]
+
+## Contact
+
+For questions or issues, please contact [your contact information] or open an issue on GitHub. and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
