@@ -1,272 +1,151 @@
-# GH adaptability
+# GH Adaptability
 
+A Snakemake workflow for studying how **GeneHancer (GH) regulatory elements** are used adaptably across human tissues, by integrating chromatin co-accessibility (CIRCE) with the curated GeneHancer catalogue on 10X Multiome (scATAC-seq + scRNA-seq) data.
 
+The pipeline refines the broad GeneHancer annotations into a dataset-specific set of **conserved associations (CA)** — enhancer–gene links that are both curated *and* supported by the data — and then compares them across four tissues (Brain, PBMC, Kidney, Jejunum).
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Reproducing the results
 
-Already a pro? Just edit this # GH Adaptability Analysis Pipeline
+Everything runs through **one Singularity/Apptainer container** (which bundles Python, the scverse stack, CIRCE and Snakemake itself) and **one Snakemake workflow**. There is no separate environment to configure — if you can build the container and run Snakemake inside it, you can reproduce every table and figure.
 
-A Snakemake-based workflow for analyzing GeneHancer (GH) regulatory elements and their cell-type-specific adaptability using single-cell multiome (scATAC-seq + scRNA-seq) data.
+### 1. Get the code
 
-## Overview
-
-This pipeline performs comprehensive analysis of GeneHancer regulatory elements to identify:
-- **Co-accessibility networks** between regulatory elements and genes using CIRCE
-- **GeneHancer-gene associations** (conserved vs. cell-type-specific)
-- **Cell-type specificity** of regulatory elements
-- **Gene-GH correlation patterns** across cell types
-
-The workflow integrates chromatin accessibility and gene expression data to understand how regulatory elements function across different cell types.
-
-## Features
-
-- **Automated workflow** using Snakemake for reproducibility
-- **Metacell support** for robust co-accessibility analysis
-- **Parallel processing** for efficient computation
-- **Singularity container** support for reproducible environments
-- **Multiple dataset processing** with configurable parameters
-- **Comprehensive visualizations** (heatmaps, correlation plots)
-
-## Complete Workflow Structure
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      INPUT DATA (H5 file)                        │
-└────────────────────────┬────────────────────────────────────────┘
-                         │
-         ┌───────────────┴───────────────┐
-         ↓                               ↓
-┌─────────────────┐             ┌─────────────────┐
-│   run_circe     │             │   run_graigh    │
-│  (CIRCE.py)     │             │   (GRAIGH.py)   │
-└────────┬────────┘             └────────┬────────┘
-         │                               │
-         ↓                               ↓
-┌──────────────────────┐      ┌──────────────────────────────┐
-│ run_gh_adaptability  │      │ run_gh_specificity_analysis_ │
-│(GH_adaptability.py)  │      │         parallel             │
-└──────────┬───────────┘      │(GH_specificity_analysis_     │
-           │                  │      parallel.py)            │
-           ↓                  └──────────┬───────────────────┘
-    conserved_                           │
-    associations.csv                     ↓
-           │                   gh_celltype_specificity_
-           │                   matrix_parallel_remapped.csv
-           │                             │
-           └──────────┬──────────────────┘
-                      │
-         ┌────────────┴──────────────┐
-         ↓                           ↓
-┌──────────────────────────┐  ┌──────────────────────────┐
-│run_gene_gh_specificity_  │  │ run_gene_gh_correlation  │
-│      analysis            │  │ (gene_gh_correlation_    │
-│(gene_gh_specificity_     │  │    analysis.py)          │
-│    analysis.py)          │  │                          │
-└──────────┬───────────────┘  └──────────┬───────────────┘
-           │                             │
-           ↓                             ↓
-    marker_genes_               marker_genes_
-    specificity_comparison.csv  jaccard_comparison.csv
-           │                             │
-           └──────────┬──────────────────┘
-                      ↓
-           ┌─────────────────────┐
-           │ run_plot_gene_metrics│
-           │(plot_gene_metrics_   │
-           │  comparison.py)      │
-           └──────────┬───────────┘
-                      ↓
-              ┌───────────────┐
-              │  4 PNG Plots  │
-              │  in IMAGES/   │
-              └───────────────┘
-```
-
-
-
-
-## Requirements
-
-### Software Dependencies
-- Python 3.8+
-- Snakemake 7.0+
-- Singularity/Apptainer (optional, for containerized execution)
-
-### Python Packages
-See `Script/Python/requirements.txt` for the complete list:
-```
-numpy
-pandas
-scipy
-matplotlib
-seaborn
-scikit-learn
-scanpy
-anndata
-umap-learn
-pyranges
-circe
-muon
-```
-
-## Installation
-
-1. **Clone the repository:**
 ```bash
 git clone <repository-url>
 cd gh-adaptability
 ```
 
-2. **Install Python dependencies:**
-```bash
-pip install -r Script/Python/requirements.txt
-```
+### 2. Build the container
 
-3. **Build Singularity container (optional):**
-```bash
-singularity build GH_CIRCE.sif CIRCE.def
-```
-
-## Configuration
-
-Edit `config.yaml` to customize your analysis:
-
-### Key Parameters
-
-- **`INPUT_FILE`**: Path to your input `.h5` multiome data file
-- **`GENEHANCER_PATH`**: Directory containing GeneHancer reference data
-- **`DATASETS`**: List of dataset names to process
-- **`METACELLS`**: Use metacells (`true`) or single-cell resolution (`false`)
-- **`THREADS`**: Number of CPU threads for parallel processing
-
-### Example Configuration
-```yaml
-INPUT_FILE: "/path/to/your/multiome_data.h5"
-GENEHANCER_PATH: "/path/to/genehancer/data"
-DATASETS:
-  - "10X_multiome"
-  - "your_dataset"
-METACELLS: true
-THREADS: 4
-```
-
-## Usage
-
-### Basic Execution
-
-Run the complete pipeline:
-```bash
-snakemake --cores 8
-```
-
-### With Singularity Container
-
-For reproducible execution using containers:
-```bash
-snakemake --use-singularity --cores 8
-```
-
-### Dry Run
-
-Preview the workflow without executing:
-```bash
-snakemake -n
-```
-
-### Specific Rules
-
-Run individual analysis steps:
-```bash
-# Run only CIRCE co-accessibility analysis
-snakemake --cores 4 TMPResults/10X_multiome/circe_network_metacells.csv
-
-# Run GH adaptability analysis
-snakemake --cores 4 TMPResults/10X_multiome/analysis_metadata.log
-```
-
-### Run in Background (Screen)
-
-For long-running analyses:
-```bash
-screen -S gh_analysis
-snakemake --cores 8
-# Detach with Ctrl+A, D
-# Reattach with: screen -r gh_analysis
-```
-
-## Pipeline Steps
-
-1. **CIRCE** (`run_circe`): Computes co-accessibility networks from scATAC-seq data
-2. **GRAIGH** (`run_graigh`): Links GeneHancer elements to cells
-3. **GH Adaptability** (`run_gh_adaptability`): Identifies conserved and unique GH-gene associations
-4. **GH Specificity** (`run_gh_specificity_analysis_parallel`): Calculates cell-type specificity scores
-5. **Gene-GH Correlation** (`run_gene_gh_correlation`): Computes Jaccard similarity between gene and GH patterns
-6. **Visualization** (`run_plot_gene_metrics`): Generates heatmaps and comparison plots
-
-## Output Structure
-
-```
-TMPResults/{dataset}/
-├── circe_network_metacells.csv          # Co-accessibility network
-├── GH_cells.h5mu                        # GH-linked cell data
-├── analysis_metadata.log                # Analysis summary
-├── associations/
-│   ├── conserved_associations.csv       # Conserved GH-gene pairs
-│   └── unique_conserved_associations.csv
-├── Tables/
-│   ├── gh_celltype_specificity_matrix_parallel_remapped.csv
-│   ├── marker_genes_specificity_comparison.csv
-│   └── marker_genes_jaccard_comparison.csv
-└── IMAGES/
-    ├── specificity_heatmap.png
-    ├── jaccard_heatmap.png
-    ├── specificity_comparison.png
-    └── jaccard_comparison.png
-```
-
-## Standalone Script Usage
-
-Individual scripts can also be run standalone:
+The container is defined by [`GH_container.def`](GH_container.def). Build it once (requires root or `--fakeroot`):
 
 ```bash
-# CIRCE analysis
-python3 Script/Python/CIRCE.py --input data.h5 --output network.csv --metacells
-
-# GH adaptability analysis
-python3 Script/Python/GH_adaptability.py --input network.csv --output metadata.log
-
-# Check script-specific help
-python3 Script/Python/CIRCE.py --help
+sudo singularity build GH_CIRCE_NEW.sif GH_container.def
+# or, rootless:
+apptainer build --fakeroot GH_CIRCE_NEW.sif GH_container.def
 ```
 
-## Troubleshooting
+This produces `GH_CIRCE_NEW.sif` — the image name expected by `config.yaml` and `submit_slurm.sh`.
 
-### Common Issues
+### 3. Provide the input data
 
-1. **Memory errors**: Reduce `THREADS` or enable `METACELLS: true`
-2. **Missing GeneHancer data**: Verify `GENEHANCER_PATH` points to correct directory
-3. **Container issues**: Ensure `SINGULARITY_BIND_PATH` includes all data directories
+The workflow reads three things from `data/` (paths set in `config.yaml`):
 
-### Logging
+```
+data/
+├── <dataset>/                              # one folder per dataset, e.g. 10X_multiome_PBMC
+│   └── *filtered_feature_bc_matrix.h5      # 10X Multiome filtered matrix (ATAC + RNA)
+├── Genehancer/                             # GeneHancer v5.15 reference
+│   ├── GeneHancer_v5.15.gff
+│   ├── GeneHancer_AnnotSV_elements_v5.15.txt
+│   └── GeneHancer_AnnotSV_gene_association_scores_v5.15.txt
+└── genome_reference/hg38/                  # RefSeq GTF + chr2acc for TSS annotation
+```
 
-Check workflow logs in the `logs/` directory:
+Each dataset folder name must match an entry in the `DATASETS` list in `config.yaml`, and must contain a `*filtered_feature_bc_matrix.h5` file.
+
+### 4. Configure the run
+
+Edit [`config.yaml`](config.yaml):
+
+- **`DATASETS`** — the datasets to process (folder names under `data/`).
+- **`GENEHANCER_PATH`** / **`DATA_BASE_DIR`** — where the reference and datasets live (defaults point to `data/`).
+- **`THREADS`** — CPU threads per CIRCE job.
+
+Both co-accessibility modes (`metacells` and `singlecell`) are always computed for every dataset.
+
+### 5. Run the workflow
+
+Snakemake lives *inside* the container, so you run it via `apptainer exec`. This one command builds every output declared in `rule all`:
+
 ```bash
-tail -f logs/{dataset}/run_circe.log
+apptainer exec GH_CIRCE_NEW.sif bash -c "snakemake --cores 8"
 ```
+
+**On a SLURM cluster**, use the provided batch script (adjust `--chdir`, partition and resources for your site):
+
+```bash
+sbatch submit_slurm.sh
+```
+
+**Preview** what will run without executing anything:
+
+```bash
+apptainer exec GH_CIRCE_NEW.sif bash -c "snakemake -n"
+```
+
+If a previous run was interrupted, unlock the working directory first:
+
+```bash
+apptainer exec GH_CIRCE_NEW.sif bash -c "snakemake --unlock"
+```
+
+---
+
+## What the workflow does
+
+For **each dataset**, independently:
+
+| Step | Rule | Output |
+|------|------|--------|
+| Co-accessibility (CIRCE, both modes) | `run_circe` | `circe_network_{mode}.csv` |
+| GH-cell matrix + clustering (GRAIGH) | `run_graigh` | `GH_cells.h5mu` |
+| GH ↔ GeneHancer intersection | `run_gh_adaptability` | `conserved_associations.csv` |
+| Cell-type specificity of GH elements | `run_gh_specificity_analysis_parallel` | specificity matrix |
+| Specificity & Jaccard vs. marker genes | `run_gene_gh_specificity_analysis`, `run_gene_gh_correlation` | comparison tables |
+| RNA clustering & QC | `run_rna_analysis` | UMAP, marker genes |
+| Per-metric plots | `run_plot_gene_metrics` | heatmaps, barplots |
+
+Then, **across all datasets** (the journal extension):
+
+| Analysis | Rule | Output |
+|----------|------|--------|
+| Cross-dataset overlaps (UpSet, Venn) | `run_cross_dataset_analysis` | `cross_dataset/upset_*.png` |
+| Differential regulation across tissues | `run_differential_regulation` | `differential_regulation/*` |
+| Metacell vs. single-cell robustness | `run_metacell_singlecell_comparison` | `metacell_singlecell_comparison/*` |
+| Association activity & cell-identity | `run_association_activity` | activity UMAPs, ARI/AMI |
+
+---
+
+## Output layout
+
+```
+TMPResults/
+├── <dataset>/
+│   ├── circe_network_{metacells,singlecell}.csv
+│   ├── GH_cells.h5mu
+│   ├── {mode}/associations/           # conserved & unique CA, TSS genes, peak maps
+│   ├── {mode}/Tables/                 # specificity & Jaccard comparisons
+│   ├── {mode}/IMAGES/                 # per-dataset heatmaps & barplots
+│   └── Tables/                        # RNA clusters, marker genes
+└── cross_dataset/                     # all cross-tissue results & figures
+```
+
+---
+
+## Running a single step
+
+To rebuild just one target (Snakemake resolves upstream dependencies automatically):
+
+```bash
+# e.g. only the PBMC co-accessibility network (metacells)
+apptainer exec GH_CIRCE_NEW.sif bash -c \
+  "snakemake --cores 4 TMPResults/10X_multiome_PBMC/circe_network_metacells.csv"
+```
+
+---
+
+## Requirements
+
+- **Singularity ≥ 3.7** or **Apptainer** (the container provides everything else: Python 3, scanpy, muon, pyranges, CIRCE, Snakemake).
+- Enough disk for the outputs and the ~5 GB image. CIRCE on large datasets benefits from ≥ 32 GB RAM.
+
+No local Python setup is required — all execution happens inside the container.
+
+---
 
 ## Citation
 
-If you use this pipeline, please cite:
-- **CIRCE**: [Citation for CIRCE tool]
-- **GeneHancer**: [GeneHancer database citation]
-- **Snakemake**: Mölder et al., 2021
-
-## License
-
-[Specify your license here]
-
-## Contact
-
-For questions or issues, please contact [your contact information] or open an issue on GitHub. and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+If you use this pipeline, please cite the accompanying paper, together with **CIRCE** (Trimbour et al.), **GeneHancer** (Fishilevich et al., 2017), **GRAIGH** (Martini et al.), and **Snakemake** (Mölder et al., 2021).
