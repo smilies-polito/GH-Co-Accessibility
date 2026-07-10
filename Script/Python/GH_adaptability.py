@@ -236,12 +236,17 @@ def write_debug_log(log_file, message: str, df: pd.DataFrame = None) -> None:
         log_file.write('\n\n')
 
 
-def analyze_element_positions(conns: pd.DataFrame, gff: pd.DataFrame, GH_element: pd.DataFrame):
+def analyze_element_positions(conns: pd.DataFrame, gff: pd.DataFrame, GH_element: pd.DataFrame,
+                              images_dir=None, output_folder=None):
     """Analyze positions of genomic elements
-    
+
     Considers bidirectional relationships: peaks can be either enhancers or promoters
     in either Peak1 or Peak2 columns
     """
+    if images_dir is None:
+        images_dir = Path("TMPResults/IMAGES")
+    images_dir = Path(images_dir)
+    images_dir.mkdir(parents=True, exist_ok=True)
     
     print("\n=== PART 1: Element Position Analysis ===")
     
@@ -284,7 +289,13 @@ def analyze_element_positions(conns: pd.DataFrame, gff: pd.DataFrame, GH_element
     overlaps_df = overlap_peaks_gh.as_df()[['Peak', 'genehancer_id']].copy()
     overlaps_df.columns = ['peak', 'GH']
     overlaps_df = overlaps_df.drop_duplicates().reset_index(drop=True)
-    
+
+    # Save full many-to-many peak→GH mapping for downstream activity analysis
+    if output_folder is not None:
+        assoc_dir = Path(output_folder) / "associations"
+        assoc_dir.mkdir(parents=True, exist_ok=True)
+        overlaps_df.to_csv(assoc_dir / "peak_gh_mapping.csv", index=False)
+
     # Get unique peaks with GH overlaps (one GH per peak, keeping first occurrence)
     peak_GH_df = overlaps_df.drop_duplicates(subset=['peak'], keep='first').reset_index(drop=True)
     
@@ -299,7 +310,7 @@ def analyze_element_positions(conns: pd.DataFrame, gff: pd.DataFrame, GH_element
     plt.ylabel('Density', fontsize=12, fontweight='bold')
     plt.title('Distribution of Element Counts per GH', fontsize=14, fontweight='bold')
     plt.tight_layout()
-    plt.savefig('TMPResults/IMAGES/element_counts_distribution.png', dpi=300)
+    plt.savefig(str(images_dir / 'element_counts_distribution.png'), dpi=300)
     plt.close()
     
     print(f"\nFound {len(overlaps_df)} total peak-GH overlaps")
@@ -316,7 +327,7 @@ def analyze_element_positions(conns: pd.DataFrame, gff: pd.DataFrame, GH_element
 
 def analyze_gene_tss(gff: pd.DataFrame, GH_element: pd.DataFrame, GH_score: pd.DataFrame,
                      peak_prom_ranges: pr.PyRanges, GH_ranges: pr.PyRanges,
-                     TMPDATA: Path):
+                     TMPDATA: Path, output_folder=None):
     """Analyze TSS (Transcription Start Sites) and gene associations"""
     
     print("\n=== PART 2: TSS and Gene Annotation Analysis ===")
@@ -379,6 +390,15 @@ def analyze_gene_tss(gff: pd.DataFrame, GH_element: pd.DataFrame, GH_score: pd.D
     # The peak_prom_ranges has 'Peak' column from the original all_peaks_ranges
     gene_tss_df = gene_tss_overlap.as_df()[['gene_id', 'Peak']].copy()
     gene_tss_df.columns = ['Gene', 'prom_peaks']
+
+    # Save full many-to-many gene→peak mapping before deduplication
+    if output_folder is not None:
+        assoc_dir = Path(output_folder) / "associations"
+        assoc_dir.mkdir(parents=True, exist_ok=True)
+        gene_tss_df.drop_duplicates().reset_index(drop=True).to_csv(
+            assoc_dir / "peak_tss_mapping.csv", index=False
+        )
+
     gene_tss_df = gene_tss_df.drop_duplicates(subset=['prom_peaks']).reset_index(drop=True)
     
     # Metadata for Part 2
@@ -413,9 +433,9 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
                                     peak_GH_df: pd.DataFrame, gene_tss_df: pd.DataFrame,
                                     peak_gh_list: list = None,
                                     debug_log=None, output_folder: str = "TMPResults/10X_multiome/"):
-    """Analyze conserved associations between peaks, genes, and GeneHancer elements"""
-    
-    print("\n=== PART 3: Conserved Associations Analysis ===")
+    """Analyze cross-supported associations between peaks, genes, and GeneHancer elements"""
+
+    print("\n=== PART 3: Cross-Supported Associations Analysis ===")
     # Filter co-accessibility using threshold
     conns_filt = conns[conns['coaccess'] > COACCESS_THRESHOLD].copy()
     if debug_log:
@@ -495,11 +515,11 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     if debug_log:
         write_debug_log(debug_log, "--- After creating unique conns identifier ---", conns_translated)
         write_debug_log(debug_log, "--- GH_score identifier ---", GH_score)
-    # Find conserved associations
+    # Find cross-supported associations
     conserved_associations = conns_translated[conns_translated['association'].isin(GH_score['association'])].copy()
 
     if debug_log:
-        write_debug_log(debug_log, "--- After finding conserved associations ---", conserved_associations)
+        write_debug_log(debug_log, "--- After finding cross-supported associations ---", conserved_associations)
 
     unique_conserved_associations = GH_score[GH_score['association'].isin(conns_translated['association'])].copy()
     if debug_log:
@@ -530,7 +550,7 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     unique_conserved_associations.to_csv(output_folder + "associations/unique_conserved_associations.csv", index=False)
     information_per_association.to_csv(output_folder + "associations/information_per_association.csv", index=False)
     
-    print(f"Found {len(conserved_associations)} conserved associations")
+    print(f"Found {len(conserved_associations)} cross-supported associations")
     print(f"Unique genes involved: {unique_conserved_associations['symbol'].nunique()}")
     
     # Plot distributions
@@ -548,10 +568,12 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
                  color=CUSTOM_COLORS[3], edgecolor=CUSTOM_COLORS[1], linewidth=1.5)
     axes[1].set_xlabel('Co-accessibility', fontsize=12, fontweight='bold')
     axes[1].set_ylabel('Frequency', fontsize=12, fontweight='bold')
-    axes[1].set_title('Distribution of conserved Co-accessibility', fontsize=13, fontweight='bold')
+    axes[1].set_title('Distribution of cross-supported Co-accessibility', fontsize=13, fontweight='bold')
     
     plt.tight_layout()
-    plt.savefig('TMPResults/IMAGES/conserved_associations_distribution.png', dpi=300)
+    images_dir = Path(output_folder) / "IMAGES"
+    images_dir.mkdir(parents=True, exist_ok=True)
+    plt.savefig(str(images_dir / 'conserved_associations_distribution.png'), dpi=300)
     plt.close()
     
     # Create Venn diagram showing overlap between TRANSLATED connections and GH_score associations
@@ -615,7 +637,7 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     
     summary_text = f'Unique Translated Connections: {len(translated_associations):,}\n'
     summary_text += f'GH Reference: {total_gh:,}\n\n'
-    summary_text += f'Conserved (Overlap):\n'
+    summary_text += f'Cross-Supported (Overlap):\n'
     summary_text += f'  • {intersection:,} unique associations\n'
     summary_text += f'  • {overlap_pct_translated:.1f}% of Translated\n'
     summary_text += f'  • {overlap_pct_gh:.1f}% of GH Reference'
@@ -625,13 +647,13 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
             bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8, pad=1))
     
     plt.tight_layout()
-    plt.savefig('TMPResults/IMAGES/association_intersection.png', dpi=300, bbox_inches='tight')
+    plt.savefig(str(images_dir / 'association_intersection.png'), dpi=300, bbox_inches='tight')
     plt.close()
     
     print(f"\nVenn Diagram (Translated Connections vs GH Reference):")
     print(f"  Translated-only associations: {only_translated:,}")
     print(f"  GH reference-only associations: {only_gh:,}")
-    print(f"  Conserved (intersection): {intersection:,}")
+    print(f"  Cross-supported (intersection): {intersection:,}")
     print(f"  Overlap rate (of translated): {overlap_pct_translated:.1f}%")
     print(f"  Overlap rate (of GH reference): {overlap_pct_gh:.1f}%")
     
@@ -652,8 +674,8 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     categories = ['Original\nConnections', 
                   'Co-accessibility\n> 0', 
                   'Translated\n(Gene+GH)', 
-                  'Conserved\nAssociations',
-                  'Unique\nConserved']
+                  'Cross-Supported\nAssociations',
+                  'Unique\nCross-Supported']
     counts = [total_original_conns, total_nonzero_conns, total_translated_conns, 
               total_conserved_conns, total_unique_conserved]
     colors = CUSTOM_COLORS[::-1]  # Reverse color palette: light to dark pink
@@ -706,12 +728,12 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     gh_with_peaks = set(peak_gh_list) if peak_gh_list is not None else set(peak_GH_df['GH'].unique())
     associations_with_gh_peaks = GH_score[GH_score['GHid'].isin(gh_with_peaks)]['association'].nunique()
     
-    # Conserved associations (intersection between translated and reference)
+    # Cross-supported associations (intersection between translated and reference)
     total_associations_conserved = len(unique_conserved_associations['association'].unique())
     
     categories_assoc = ['Total Associations\n(GH Reference)', 
                         'Associations with\nGH from Peaks', 
-                        'Conserved\nAssociations']
+                        'Cross-Supported\nAssociations']
     counts_assoc = [total_associations_reference, associations_with_gh_peaks, 
                     total_associations_conserved]
     colors_assoc = [CUSTOM_COLORS[4], CUSTOM_COLORS[2], CUSTOM_COLORS[0]]  # Use custom palette
@@ -759,7 +781,7 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     categories_gh = ['Total GH\nReference', 
                      'GH from\nPeaks', 
                      'GH in Translated\nConnections', 
-                     'Conserved\nGH Elements']
+                     'Cross-Supported\nGH Elements']
     counts_gh = [total_gh_in_reference, total_gh_from_peaks, total_gh_in_translated, total_gh_conserved]
     colors_gh = [CUSTOM_COLORS[4], CUSTOM_COLORS[3], CUSTOM_COLORS[2], CUSTOM_COLORS[0]]  # Use custom palette
     
@@ -793,19 +815,19 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     ax3.yaxis.set_major_formatter(plt.FuncFormatter(format_compact))
     
     plt.tight_layout()
-    plt.savefig('TMPResults/IMAGES/connection_filtering_overview.png', dpi=300, bbox_inches='tight')
+    plt.savefig(str(images_dir / 'connection_filtering_overview.png'), dpi=300, bbox_inches='tight')
     plt.close()
     
     print(f"\nConnection Filtering Summary:")
     print(f"  1. Original connections: {total_original_conns:,}")
     print(f"  2. Co-accessibility > 0: {total_nonzero_conns:,} ({total_nonzero_conns/total_original_conns*100:.1f}%)")
     print(f"  3. Translated (Gene+GH): {total_translated_conns:,} ({total_translated_conns/total_original_conns*100:.1f}%)")
-    print(f"  4. Conserved associations: {total_conserved_conns:,} ({total_conserved_conns/total_original_conns*100:.1f}%)")
-    print(f"  5. Unique conserved: {total_unique_conserved:,} ({total_unique_conserved/total_original_conns*100:.1f}%)")
+    print(f"  4. Cross-supported associations: {total_conserved_conns:,} ({total_conserved_conns/total_original_conns*100:.1f}%)")
+    print(f"  5. Unique cross-supported: {total_unique_conserved:,} ({total_unique_conserved/total_original_conns*100:.1f}%)")
     print(f"\nVenn Diagram Analysis (Translated vs GH Reference):")
     print(f"  Translated-only associations: {only_translated:,}")
     print(f"  GH reference-only associations: {only_gh:,}")
-    print(f"  Conserved (intersection): {intersection:,}")
+    print(f"  Cross-supported (intersection): {intersection:,}")
     print(f"  Overlap rate (of translated): {overlap_pct_translated:.1f}%")
     print(f"  Overlap rate (of GH reference): {overlap_pct_gh:.1f}%")
     
@@ -819,7 +841,7 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     print(f"  1. Total GH in reference: {total_gh_in_reference:,}")
     print(f"  2. GH from peaks: {total_gh_from_peaks:,}")
     print(f"  3. GH in translated connections: {total_gh_in_translated:,}")
-    print(f"  4. Conserved GH elements: {total_gh_conserved:,}")
+    print(f"  4. Cross-supported GH elements: {total_gh_conserved:,}")
     print(f"  Coverage of reference database: {(total_gh_conserved/total_gh_in_reference*100):.1f}%")
     
     # Print associations filtering summary (now included in combined plot)
@@ -831,7 +853,7 @@ def analyze_conserved_associations(conns: pd.DataFrame, GH_score: pd.DataFrame,
     print(f"\nAssociations Filtering Summary:")
     print(f"  1. Total associations in reference: {total_associations_reference:,}")
     print(f"  2. Associations with GH from peaks: {associations_with_gh_peaks:,} ({associations_with_gh_peaks/total_associations_reference*100:.1f}%)")
-    print(f"  3. Conserved associations: {total_associations_conserved:,} ({total_associations_conserved/total_associations_reference*100:.1f}%)")
+    print(f"  3. Cross-supported associations: {total_associations_conserved:,} ({total_associations_conserved/total_associations_reference*100:.1f}%)")
     
     return conserved_associations, unique_conserved_associations, information_per_association, conns_translated, translated_gh_list
 
@@ -858,10 +880,11 @@ def main(input_file: str = None, output_file: str = None, genehancer_path: str =
     if output_file is None:
         output_file = "TMPResults/analysis_metadata.log"
     
-    # Create output directory
-    Path("Results/IMAGES").mkdir(parents=True, exist_ok=True)
-    Path("TMPResults/IMAGES").mkdir(parents=True, exist_ok=True)
-    
+    # Derive dataset-specific output directory from output_file
+    output_dir = Path(output_file).parent
+    images_dir = output_dir / "IMAGES"
+    images_dir.mkdir(parents=True, exist_ok=True)
+
     # Load data
     conns, gff, GH_element, GH_score, TMPDATA = load_data(
         input_file=input_file,
@@ -871,28 +894,37 @@ def main(input_file: str = None, output_file: str = None, genehancer_path: str =
     # Example: Select rows where Peak1 equals a specific value
     # Validate peak couples
     #validation_report = check_peak_couples(conns)
-    
+
     # Part 1: Element position analysis
     peak_GH_df, element_counts_df, peak_enh_ranges, peak_prom_ranges, GH_ranges = \
-        analyze_element_positions(conns, gff, GH_element)
-    
+        analyze_element_positions(conns, gff, GH_element, images_dir=images_dir,
+                                  output_folder=str(output_dir))
+
     # Get unique GH elements that overlap with peaks (from Part 1)
     peak_gh_list = sorted(peak_GH_df['GH'].unique())
-    
+
     # Part 2: TSS analysis
-    result = analyze_gene_tss(gff, GH_element, GH_score, peak_prom_ranges, GH_ranges, TMPDATA)
+    result = analyze_gene_tss(gff, GH_element, GH_score, peak_prom_ranges, GH_ranges, TMPDATA,
+                              output_folder=str(output_dir))
     
     if result[0] is not None:
         gene_tss_df, refseq_gene_anno, TSS_ranges, metadata_part2 = result
-        
+
+        # Save genes with accessible TSS (used by cross-dataset analysis)
+        assoc_dir = output_dir / "associations"
+        assoc_dir.mkdir(parents=True, exist_ok=True)
+        gene_tss_df[['Gene']].drop_duplicates().to_csv(
+            assoc_dir / "genes_with_accessible_tss.csv", index=False
+        )
+
         # Create debug log file (use same directory as output_file)
-        output_dir = Path(output_file).parent
         debug_log_filepath = output_dir / "analysis_debug.log"
         debug_log = create_log_file(str(debug_log_filepath))
-        
-        # Part 3: Conserved associations
+
+        # Part 3: Cross-supported associations
         conserved_associations, unique_conserved_associations, information_per_association, conns_translated, translated_gh_list = \
-            analyze_conserved_associations(conns, GH_score, peak_GH_df, gene_tss_df, peak_gh_list, debug_log)
+            analyze_conserved_associations(conns, GH_score, peak_GH_df, gene_tss_df, peak_gh_list, debug_log,
+                                           output_folder=str(output_dir) + "/")
         
         # Create log file
         log_filepath = output_file
@@ -926,16 +958,16 @@ def main(input_file: str = None, output_file: str = None, genehancer_path: str =
         
 
         # Part 3 Metadata
-        write_to_log(log_file, "\n--- PART 3: Conserved Associations Analysis ---")
+        write_to_log(log_file, "\n--- PART 3: Cross-Supported Associations Analysis ---")
         write_to_log(log_file, f"Connections translated (with Gene and GH): {len(conns_translated)}")
         write_to_log(log_file, f"Unique associations in translated connections: {conns_translated['association'].nunique()}")
-        write_to_log(log_file, f"Total conserved associations: {len(conserved_associations)}")
-        write_to_log(log_file, f"Unique conserved associations: {len(information_per_association)}")
-        write_to_log(log_file, f"Unique conserved genes: {unique_conserved_associations['symbol'].nunique()}")
-        write_to_log(log_file, f"Unique conserved GH elements: {unique_conserved_associations['GHid'].nunique()}")
-        
-        # Conserved associations co-accessibility statistics with quartiles
-        write_to_log(log_file, f"\nConserved Associations Co-accessibility Statistics:")
+        write_to_log(log_file, f"Total cross-supported associations: {len(conserved_associations)}")
+        write_to_log(log_file, f"Unique cross-supported associations: {len(information_per_association)}")
+        write_to_log(log_file, f"Unique cross-supported genes: {unique_conserved_associations['symbol'].nunique()}")
+        write_to_log(log_file, f"Unique cross-supported GH elements: {unique_conserved_associations['GHid'].nunique()}")
+
+        # Cross-supported associations co-accessibility statistics with quartiles
+        write_to_log(log_file, f"\nCross-Supported Associations Co-accessibility Statistics:")
         write_to_log(log_file, f"  Mean: {conserved_associations['coaccess'].mean():.4f}")
         write_to_log(log_file, f"  Median: {conserved_associations['coaccess'].median():.4f}")
         write_to_log(log_file, f"  Min: {conserved_associations['coaccess'].min():.4f}")
@@ -949,9 +981,9 @@ def main(input_file: str = None, output_file: str = None, genehancer_path: str =
         write_to_log(log_file, "(GH elements mapped from peaks with both Gene and GH annotations)")
 
         
-        # List of unique GH elements in conserved associations
+        # List of unique GH elements in cross-supported associations
         unique_gh_list = sorted(unique_conserved_associations['GHid'].unique())
-        write_to_log(log_file, f"\nList of unique conserved GH elements ({len(unique_gh_list)}):")
+        write_to_log(log_file, f"\nList of unique cross-supported GH elements ({len(unique_gh_list)}):")
         write_to_log(log_file, "(GH elements present in both experimental data and GH reference database)")
 
         

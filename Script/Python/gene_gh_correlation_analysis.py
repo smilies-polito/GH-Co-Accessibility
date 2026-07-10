@@ -8,7 +8,7 @@ This script:
 1. Loads MuData with GH accessibility and RNA expression
 2. Loads GH-gene association database
 3. Calculates similarity metrics (Jaccard Index) between GH elements and their linked genes
-4. Provides filtering strategies: All GH, Elite GH, Overlapping GH, Conserved associations
+4. Provides filtering strategies: All GH, Elite GH, Overlapping GH, Cross-supported associations
 
 Metrics:
 - Jaccard Index: Measures overlap between binarized GH accessibility and gene expression
@@ -18,6 +18,7 @@ Metrics:
 import numpy as np
 import pandas as pd
 import muon as mu
+from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 from scipy.stats import pearsonr, spearmanr
 from scipy.sparse import issparse
@@ -302,6 +303,7 @@ class GeneGHCorrelationAnalyzer:
     def create_gene_correlation_comparison_table(self,
                                                  gene_list: List[str],
                                                  conserved_associations_path: str = None,
+                                                 circe_network_path: str = None,
                                                  method: str = 'jaccard',
                                                  binarize_gh: bool = True,
                                                  binarize_expr: bool = True,
@@ -342,11 +344,11 @@ class GeneGHCorrelationAnalyzer:
         print(f"Method: {method}, Binarize GH: {binarize_gh}, Binarize Expr: {binarize_expr}, Aggregation: {aggregation}")
         print(f"{'='*70}\n")
         
-        # Load conserved associations if path provided
+        # Load cross-supported associations if path provided
         conserved_associations = None
         conserved_assoc_set = None
         if conserved_associations_path:
-            print(f"Loading conserved associations from: {conserved_associations_path}")
+            print(f"Loading cross-supported associations from: {conserved_associations_path}")
             conserved_associations = pd.read_csv(conserved_associations_path)
             
             # Create association ID if not present
@@ -357,7 +359,24 @@ class GeneGHCorrelationAnalyzer:
                 )
             
             conserved_assoc_set = set(conserved_associations['association'].unique())
-            print(f"  ✓ Loaded {len(conserved_assoc_set)} unique conserved associations\n")
+            print(f"  ✓ Loaded {len(conserved_assoc_set)} unique cross-supported associations\n")
+
+            # Compute Q75 threshold from the full CIRCE co-accessibility network
+            if circe_network_path and Path(circe_network_path).exists():
+                circe_df = pd.read_csv(circe_network_path)
+                positive_coaccess = circe_df.loc[circe_df['coaccess'] > 0, 'coaccess']
+                q75 = float(np.percentile(positive_coaccess.values, 75))
+                print(f"  ✓ Q75 threshold from full CIRCE network "
+                      f"({len(positive_coaccess):,} positive links): {q75:.4f}")
+            else:
+                mean_coaccess_all = conserved_associations.groupby('association')['coaccess'].mean()
+                q75 = float(np.percentile(mean_coaccess_all.values, 75))
+                print(f"  ✓ Q75 threshold from conserved associations (fallback): {q75:.4f}")
+
+            # Filter conserved associations to those with max coaccess >= Q75
+            max_coaccess = conserved_associations.groupby('association')['coaccess'].max()
+            conserved_assoc_set_75 = set(max_coaccess[max_coaccess >= q75].index)
+            print(f"  ✓ Associations above Q75: {len(conserved_assoc_set_75)}\n")
         
         results = []
         
@@ -416,25 +435,22 @@ class GeneGHCorrelationAnalyzer:
             result_row['n_gh_overlapping'] = result_row['n_gh_all']
             
             # 4. CONSERVED associations only
+            # 5. CONSERVED associations filtered to top-75th-percentile co-accessibility
             if conserved_assoc_set is not None:
-                # Get all GH associations for this gene
                 gene_assoc = self.gh_score[self.gh_score['symbol'] == gene].copy()
-                
-                # Filter to only conserved associations
+
+                # --- step 4: all conserved ---
                 gene_assoc_conserved = gene_assoc[
                     gene_assoc['association'].isin(conserved_assoc_set)
                 ]
-                
                 if len(gene_assoc_conserved) > 0:
                     conserved_results = []
                     for _, row in gene_assoc_conserved.iterrows():
-                        gh_id = row['GHid']
                         corr_result = self.calculate_gene_gh_correlation(
-                            gene, gh_id, method, binarize_gh, binarize_expr
+                            gene, row['GHid'], method, binarize_gh, binarize_expr
                         )
                         if corr_result is not None:
                             conserved_results.append(corr_result['correlation'])
-                    
                     if len(conserved_results) > 0:
                         if aggregation == 'mean':
                             result_row['Conserved_GH'] = np.mean(conserved_results)
@@ -449,10 +465,34 @@ class GeneGHCorrelationAnalyzer:
                 else:
                     result_row['Conserved_GH'] = np.nan
                     result_row['n_gh_conserved'] = 0
+
+                # --- step 5: conserved > Q75 co-accessibility ---
+                gene_assoc_75 = gene_assoc[
+                    gene_assoc['association'].isin(conserved_assoc_set_75)
+                ]
+                if len(gene_assoc_75) > 0:
+                    results_75 = []
+                    for _, row in gene_assoc_75.iterrows():
+                        corr_result = self.calculate_gene_gh_correlation(
+                            gene, row['GHid'], method, binarize_gh, binarize_expr
+                        )
+                        if corr_result is not None:
+                            results_75.append(corr_result['correlation'])
+                    if len(results_75) > 0:
+                        result_row['Conserved_GH_75'] = float(np.mean(results_75))
+                        result_row['n_gh_conserved_75'] = len(results_75)
+                    else:
+                        result_row['Conserved_GH_75'] = np.nan
+                        result_row['n_gh_conserved_75'] = 0
+                else:
+                    result_row['Conserved_GH_75'] = np.nan
+                    result_row['n_gh_conserved_75'] = 0
             else:
                 result_row['Conserved_GH'] = np.nan
                 result_row['n_gh_conserved'] = 0
-            
+                result_row['Conserved_GH_75'] = np.nan
+                result_row['n_gh_conserved_75'] = 0
+
             # Print summary
             all_corr = result_row.get('All_GH', np.nan)
             elite_corr = result_row.get('Elite_GH', np.nan)
@@ -469,9 +509,10 @@ class GeneGHCorrelationAnalyzer:
         result_df = pd.DataFrame(results)
         
         # Reorder columns for clarity
-        col_order = ['gene', 'All_GH', 'Elite_GH', 'Overlapping_GH', 
-                     'Conserved_GH', 'n_gh_all', 'n_gh_elite', 
-                     'n_gh_overlapping', 'n_gh_conserved']
+        col_order = ['gene', 'All_GH', 'Elite_GH', 'Overlapping_GH',
+                     'Conserved_GH', 'Conserved_GH_75',
+                     'n_gh_all', 'n_gh_elite',
+                     'n_gh_overlapping', 'n_gh_conserved', 'n_gh_conserved_75']
         result_df = result_df[col_order]
         
         print(f"\n{'='*70}")
@@ -550,7 +591,9 @@ def get_parameters():
             'output_file': snakemake.output.output_file,
             'dataset': snakemake.params.get('dataset', '10X_multiome'),
             'genehancer_path': snakemake.params.get('genehancer_path', None),
-            'conserved_associations_path': snakemake.input.conserved_associations
+            'conserved_associations_path': snakemake.input.conserved_associations,
+            'marker_genes_csv': snakemake.input.get('marker_genes', ''),
+            'circe_network_path': snakemake.input.circe_network,
         }
         
     except NameError:
@@ -582,29 +625,41 @@ def get_parameters():
         parser.add_argument(
             '--conserved-associations',
             default=None,
-            help='Path to conserved associations CSV (default: TMPResults/{dataset}/associations/conserved_associations.csv)'
+            help='Path to cross-supported associations CSV'
         )
-        
+        parser.add_argument(
+            '--marker-genes-csv',
+            default='',
+            help='Path to rna_marker_genes.csv (top-3 DE markers per RNA cluster)'
+        )
+        parser.add_argument(
+            '--circe-network',
+            default=None,
+            help='Path to full CIRCE co-accessibility network CSV (used for Q75 threshold)'
+        )
+
         args = parser.parse_args()
-        
-        # Construct conserved associations path if not provided
+
         conserved_path = args.conserved_associations
         if conserved_path is None:
             conserved_path = f'TMPResults/{args.dataset}/associations/conserved_associations.csv'
-        
+
         params = {
             'mdata_path': args.input,
             'output_file': args.output,
             'dataset': args.dataset,
             'genehancer_path': args.genehancer_path,
-            'conserved_associations_path': conserved_path
+            'conserved_associations_path': conserved_path,
+            'marker_genes_csv': args.marker_genes_csv,
+            'circe_network_path': args.circe_network,
         }
     
     return params
 
 
-def main(mdata_path, output_file, dataset='10X_multiome', 
-         genehancer_path=None, conserved_associations_path=None):
+def main(mdata_path, output_file, dataset='10X_multiome',
+         genehancer_path=None, conserved_associations_path=None,
+         marker_genes_csv='', circe_network_path=None):
     """
     Main analysis function
     
@@ -619,7 +674,7 @@ def main(mdata_path, output_file, dataset='10X_multiome',
     genehancer_path : str, optional
         Path to GeneHancer reference directory
     conserved_associations_path : str, optional
-        Path to conserved associations CSV
+        Path to cross-supported associations CSV
     """
     from pathlib import Path
     
@@ -638,7 +693,7 @@ def main(mdata_path, output_file, dataset='10X_multiome',
             f"Expected structure: {genehancer_path}/Genehancer/GeneHancer_AnnotSV_gene_association_scores_v5.15.txt"
         )
     
-    # Construct conserved associations path if not provided
+    # Construct cross-supported associations path if not provided
     if conserved_associations_path is None:
         conserved_associations_path = f'TMPResults/{dataset}/associations/conserved_associations.csv'
     
@@ -650,7 +705,7 @@ def main(mdata_path, output_file, dataset='10X_multiome',
     print(f"Dataset: {dataset}")
     print(f"GeneHancer path: {genehancer_path}")
     print(f"GH score file: {gh_score_file}")
-    print(f"Conserved associations: {conserved_associations_path}")
+    print(f"Cross-supported associations: {conserved_associations_path}")
     print("=" * 70)
     
     # Initialize analyzer
@@ -661,49 +716,67 @@ def main(mdata_path, output_file, dataset='10X_multiome',
         rna_modality='rna'
     )
     
-    # Define marker genes for different cell types
-    cd4_t_cell_markers = ['CD4', 'CD3D', 'CD3E', 'CCR7', 'IL7R']
-    cd8_t_cell_markers = ['CD8A', 'CD8B', 'GZMA', 'GZMB', 'PRF1']
-    b_cell_markers = ['CD19', 'MS4A1', 'CD79A', 'CD27']
-    monocyte_markers = ['CD14', 'FCGR3A', 'LYZ', 'S100A8', 'S100A9']
-    nk_markers = ['NCAM1', 'NKG7', 'GNLY','PRF1']
-
-    marker_genes = {
-        'CD4+ T cells': cd4_t_cell_markers,
-        'CD8+ T cells': cd8_t_cell_markers,
-        'Monocytes': monocyte_markers,
-        'B cells': b_cell_markers,
-        'NK cells': nk_markers
+    # --- Build marker gene task list (PBMC vs RNA-cluster mode) -------------
+    pbmc_marker_genes = {
+        'CD4+ T cells': ['CD4', 'CD3D', 'CD3E', 'CCR7', 'IL7R'],
+        'CD8+ T cells': ['CD8A', 'CD8B', 'GZMA', 'GZMB', 'PRF1'],
+        'Monocytes':    ['CD14', 'FCGR3A', 'LYZ', 'S100A8', 'S100A9'],
+        'B cells':      ['CD19', 'MS4A1', 'CD79A', 'CD27'],
+        'NK cells':     ['NCAM1', 'NKG7', 'GNLY', 'PRF1'],
     }
-    
-    # Comprehensive comparison table with different filtering strategies
+
+    # Detect mode from mdata: Predicted_ID populated → PBMC; else RNA clusters
+    _has_predicted = (
+        "Predicted_ID" in analyzer.mdata.obs.columns
+        and analyzer.mdata.obs["Predicted_ID"].notna().any()
+    )
+
+    if _has_predicted:
+        print("\nPBMC-mode: using curated cell-type marker genes.")
+        task_list = list(pbmc_marker_genes.items())   # [(cell_type_name, [genes])]
+    elif marker_genes_csv and Path(marker_genes_csv).exists():
+        print(f"\nRNA-cluster mode: using DE marker genes from {marker_genes_csv}")
+        mk_df = pd.read_csv(marker_genes_csv)
+        task_list = []
+        for cluster in sorted(mk_df['cluster'].unique(), key=lambda x: str(x)):
+            genes = mk_df[mk_df['cluster'] == cluster]['gene'].tolist()
+            task_list.append((f"cluster_{cluster}", genes))
+    else:
+        print("\nNo marker genes available — writing empty output.")
+        pd.DataFrame(columns=['cell_type', 'gene', 'All_GH', 'Elite_GH',
+                               'Overlapping_GH', 'Conserved_GH',
+                               'n_gh_all', 'n_gh_elite',
+                               'n_gh_overlapping', 'n_gh_conserved']).to_csv(
+            output_file, index=False)
+        return
+
+    # Comprehensive Jaccard analysis per task
     print("\n" + "=" * 70)
     print("Comprehensive Jaccard Index Analysis")
     print("=" * 70)
-    
-    # Create comparison tables for each cell type
+
     all_comparison_tables = []
-    
-    for cell_type_name, genes in marker_genes.items():
+
+    for cell_type_name, genes in task_list:
         print(f"\n{'='*70}")
         print(f"Analyzing {cell_type_name} markers")
         print(f"{'='*70}")
-        
+
         comparison_table = analyzer.create_gene_correlation_comparison_table(
             gene_list=genes,
             conserved_associations_path=conserved_associations_path,
+            circe_network_path=circe_network_path,
             method='jaccard',
             binarize_gh=True,
             binarize_expr=True,
             aggregation='mean'
         )
-        
-        # Add cell type column
+
         comparison_table.insert(0, 'cell_type', cell_type_name)
-        
+
         print(f"\n{cell_type_name} - Jaccard Index Comparison:")
         print(comparison_table.to_string(index=False))
-        
+
         all_comparison_tables.append(comparison_table)
     
     # Combine all tables

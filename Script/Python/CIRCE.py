@@ -23,7 +23,7 @@ def get_parameters():
         params = {
             'input_file': snakemake.input.input_file,
             'output_file': snakemake.output.output_file,
-            'metacells': snakemake.config.get('METACELLS', True),
+            'metacells': snakemake.params.get('metacells', True),
             'njobs': snakemake.threads if hasattr(snakemake, 'threads') else 4,
         }
         print("🐍 Running via Snakemake")
@@ -79,31 +79,22 @@ def run_circe(input_file=None, output_file=None, metacells=True, njobs=4):
     print(f"METACELLS mode: {metacells}")
     print(f"Parallel jobs: {njobs}")
     
-    # Setup paths
-    TMPDATA = Path(__file__).resolve().parents[4] / 'smilies/Bio'
-    RESULTS = 'TMPResults/10X/'
-    IMAGES = RESULTS + '/IMAGES'
-    TABLES = RESULTS + '/Tables'
-    
+    # Derive dataset-specific output directory from the output file path
+    output_file = Path(output_file)
+    RESULTS = output_file.parent
+    IMAGES  = RESULTS / 'IMAGES'
+    TABLES  = RESULTS / 'Tables'
+
     # Create output directories if they don't exist
-    Path(RESULTS).mkdir(parents=True, exist_ok=True)
-    Path(IMAGES).mkdir(parents=True, exist_ok=True)
-    Path(TABLES).mkdir(parents=True, exist_ok=True)
-    
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    IMAGES.mkdir(parents=True, exist_ok=True)
+    TABLES.mkdir(parents=True, exist_ok=True)
+
     # Determine input file
     if input_file is None:
-        print(f"Using default input path from: {TMPDATA}")
-        h5_path = TMPDATA / 'single_cell/10X/10X_multiome/10k_PBMC_Multiome_nextgem_Chromium_X_filtered_feature_bc_matrix.h5'
-    else:
-        h5_path = Path(input_file)
-        print(f"Using provided input: {h5_path}")
-    
-    # Determine output file
-    if output_file is None:
-        if metacells:
-            output_file = "TMPResults/circe_network_metacells.csv"
-        else:
-            output_file = "TMPResults/circe_network.csv"
+        raise ValueError("input_file must be provided (either via Snakemake or --input)")
+    h5_path = Path(input_file)
+    print(f"Using provided input: {h5_path}")
     print(f"Output will be saved to: {output_file}")
     
     # Load data
@@ -150,7 +141,7 @@ def run_circe(input_file=None, output_file=None, metacells=True, njobs=4):
     plt.xlabel('Co-accessibility Score')
     plt.ylabel('Frequency')
     plt.title('Co-accessibility Score Distribution')
-    coaccess_plot = f"{IMAGES}/co-accessibility.png"
+    coaccess_plot = IMAGES / 'co-accessibility.png'
     plt.savefig(coaccess_plot, dpi=150, bbox_inches='tight')
     plt.close()
     print(f"  Saved co-accessibility plot to: {coaccess_plot}")

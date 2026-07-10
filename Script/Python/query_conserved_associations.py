@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 query_conserved_associations.py
-Query conserved associations file for specific genes
+Query cross-supported associations file for specific genes
 
 This script reads the conserved_associations.csv file and allows filtering by gene
 """
@@ -12,7 +12,7 @@ import sys
 
 def query_gene_associations(conserved_file: str, gene_symbol: str) -> pd.DataFrame:
     """
-    Read conserved associations and filter by gene
+    Read cross-supported associations and filter by gene
     
     Parameters:
     -----------
@@ -26,10 +26,10 @@ def query_gene_associations(conserved_file: str, gene_symbol: str) -> pd.DataFra
     pd.DataFrame
         Filtered dataframe with only associations for the specified gene
     """
-    # Read the conserved associations file
-    print(f"Reading conserved associations from: {conserved_file}")
+    # Read the cross-supported associations file
+    print(f"Reading cross-supported associations from: {conserved_file}")
     df = pd.read_csv(conserved_file)
-    print(f"  ✓ Loaded {len(df)} total conserved associations")
+    print(f"  ✓ Loaded {len(df)} total cross-supported associations")
     
     # Check if symbol column exists (could be 'symbol' or 'gene')
     gene_col = None
@@ -45,7 +45,7 @@ def query_gene_associations(conserved_file: str, gene_symbol: str) -> pd.DataFra
     gene_df = df[df[gene_col] == gene_symbol].copy()
     
     if len(gene_df) == 0:
-        print(f"\n⚠️  No conserved associations found for gene '{gene_symbol}'")
+        print(f"\n⚠️  No cross-supported associations found for gene '{gene_symbol}'")
         print(f"\nTip: Available genes (first 20):")
         unique_genes = df[gene_col].unique()[:20]
         for g in unique_genes:
@@ -53,7 +53,7 @@ def query_gene_associations(conserved_file: str, gene_symbol: str) -> pd.DataFra
         if len(df[gene_col].unique()) > 20:
             print(f"  ... and {len(df[gene_col].unique()) - 20} more")
     else:
-        print(f"\n✓ Found {len(gene_df)} conserved associations for '{gene_symbol}'")
+        print(f"\n✓ Found {len(gene_df)} cross-supported associations for '{gene_symbol}'")
         
         # Print summary statistics
         if 'GHid' in gene_df.columns:
@@ -85,10 +85,10 @@ def query_multiple_genes(conserved_file: str, gene_list: list) -> pd.DataFrame:
     pd.DataFrame
         Filtered dataframe with associations for all specified genes
     """
-    # Read the conserved associations file
-    print(f"Reading conserved associations from: {conserved_file}")
+    # Read the cross-supported associations file
+    print(f"Reading cross-supported associations from: {conserved_file}")
     df = pd.read_csv(conserved_file)
-    print(f"  ✓ Loaded {len(df)} total conserved associations")
+    print(f"  ✓ Loaded {len(df)} total cross-supported associations")
     
     # Check for gene column
     gene_col = 'symbol' if 'symbol' in df.columns else 'gene' if 'gene' in df.columns else None
@@ -100,7 +100,7 @@ def query_multiple_genes(conserved_file: str, gene_list: list) -> pd.DataFrame:
     # Filter for the gene list
     gene_df = df[df[gene_col].isin(gene_list)].copy()
     
-    print(f"\n✓ Found {len(gene_df)} conserved associations for {len(gene_list)} genes")
+    print(f"\n✓ Found {len(gene_df)} cross-supported associations for {len(gene_list)} genes")
     
     # Print per-gene breakdown
     for gene in gene_list:

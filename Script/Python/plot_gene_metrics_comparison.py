@@ -87,13 +87,13 @@ def plot_gene_metrics_barplot(df: pd.DataFrame,
     if has_75th:
         bars1 = ax.bar(x - 1.5*width, all_gh, width, label='All GH', color=colors[0], alpha=0.8)
         bars2 = ax.bar(x - 0.5*width, elite_gh, width, label='Elite GH', color=colors[1], alpha=0.8)
-        bars3 = ax.bar(x + 0.5*width, conserved_gh, width, label='Conserved GH', color=colors[2], alpha=0.8)
-        bars4 = ax.bar(x + 1.5*width, conserved_gh_75, width, label='Conserved GH (>Q3)', color=colors[3], alpha=0.8)
+        bars3 = ax.bar(x + 0.5*width, conserved_gh, width, label='Cross-Supported GH', color=colors[2], alpha=0.8)
+        bars4 = ax.bar(x + 1.5*width, conserved_gh_75, width, label='Cross-Supported GH (>Q3)', color=colors[3], alpha=0.8)
         all_bars = [bars1, bars2, bars3, bars4]
     else:
         bars1 = ax.bar(x - width, all_gh, width, label='All GH', color=colors[0], alpha=0.8)
         bars2 = ax.bar(x, elite_gh, width, label='Elite GH', color=colors[1], alpha=0.8)
-        bars3 = ax.bar(x + width, conserved_gh, width, label='Conserved GH', color=colors[2], alpha=0.8)
+        bars3 = ax.bar(x + width, conserved_gh, width, label='Cross-Supported GH', color=colors[2], alpha=0.8)
         all_bars = [bars1, bars2, bars3]
     
     # Customize plot
@@ -176,7 +176,7 @@ def plot_celltype_comparison(df: pd.DataFrame,
         # Create bars
         ax.bar(x - width, all_gh, width, label='All GH', color=colors[0], alpha=0.8)
         ax.bar(x, elite_gh, width, label='Elite GH', color=colors[1], alpha=0.8)
-        ax.bar(x + width, conserved_gh, width, label='Conserved GH', color=colors[2], alpha=0.8)
+        ax.bar(x + width, conserved_gh, width, label='Cross-Supported GH', color=colors[2], alpha=0.8)
         
         # Customize subplot
         ax.set_ylabel(metric_name, fontsize=10, fontweight='bold')
@@ -238,11 +238,11 @@ def plot_heatmap_comparison(df: pd.DataFrame,
     
     # Prepare data for heatmap - TRANSPOSE for horizontal layout
     cols_to_include = ['gene', 'All_GH', 'Elite_GH', 'Conserved_GH']
-    col_labels = ['All GH', 'Elite GH', 'Conserved GH']
+    col_labels = ['All GH', 'Elite GH', 'Cross-Supported GH']
     
     if has_75th:
         cols_to_include.append('Conserved_GH_75')
-        col_labels.append('Conserved GH (>Q3)')
+        col_labels.append('Cross-Supported GH (>Q3)')
     
     heatmap_data = df[cols_to_include].set_index('gene')
     heatmap_data.columns = col_labels
@@ -356,7 +356,7 @@ def plot_metric_counts(df: pd.DataFrame,
     # Create bars with different shades
     bars1 = ax.bar(x - width, n_all, width, label='All GH', color=CUSTOM_COLORS[0], alpha=0.8)
     bars2 = ax.bar(x, n_elite, width, label='Elite GH', color=CUSTOM_COLORS[2], alpha=0.8)
-    bars3 = ax.bar(x + width, n_conserved, width, label='Conserved GH', color=CUSTOM_COLORS[4], alpha=0.8)
+    bars3 = ax.bar(x + width, n_conserved, width, label='Cross-Supported GH', color=CUSTOM_COLORS[4], alpha=0.8)
     
     # Customize plot
     ax.set_xlabel('Gene', fontsize=12, fontweight='bold')
@@ -421,7 +421,7 @@ def create_all_plots(specificity_path: str = None,
         # Try to load 75th percentile data and merge if available
         spec_75_path = specificity_path.replace('specificity_comparison.csv', 'specificity_comparison_75.csv')
         if not Path(spec_75_path).exists():
-            # Try alternative path based on conserved associations
+            # Try alternative path based on cross-supported associations
             spec_75_path = specificity_path.replace('marker_genes_specificity_comparison.csv', 
                                                    'marker_genes_specificity_comparison_75.csv')
         
@@ -469,7 +469,7 @@ def create_all_plots(specificity_path: str = None,
         # Try to load 75th percentile data and merge if available
         jaccard_75_path = jaccard_path.replace('jaccard_comparison.csv', 'jaccard_comparison_75.csv')
         if not Path(jaccard_75_path).exists():
-            # Try alternative path based on conserved associations
+            # Try alternative path based on cross-supported associations
             jaccard_75_path = jaccard_path.replace('marker_genes_jaccard_comparison.csv', 
                                                    'marker_genes_jaccard_comparison_75.csv')
         

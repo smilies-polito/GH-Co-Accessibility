@@ -193,157 +193,168 @@ def find_all_specific_gh_elements_parallel(
     batch_size: int = 100
 ) -> pd.DataFrame:
     """
-    PARALLEL version: Calculate specificity metrics for ALL GH elements across ALL cell types.
-    
-    Uses multiprocessing to parallelize across GH elements.
-    
+    Vectorized batched version: Calculate specificity metrics for ALL GH elements
+    across ALL cell types using matrix operations (no multiprocessing).
+
+    Processes GH elements in batches to avoid converting the full sparse matrix
+    to dense at once.  numpy's internal BLAS threads handle parallelism;
+    n_jobs controls that thread count.
+
     Parameters:
     -----------
     mdata : mu.MuData
-        MuData object containing multimodal data
     modality : str
-        Name of the modality to focus on
     gh_elements : list, optional
-        List of GH elements to test. If None, uses all variables in modality
     cell_type_column : str
-        Column name in obs containing cell type labels
     threshold : float
-        Threshold for binarizing GH element vectors
     metrics_to_include : list, optional
-        List of metrics to include. Default: ['specificity', 'sensitivity', 'precision', 'f1_score']
     n_jobs : int
-        Number of parallel jobs. -1 uses all available CPUs
+        Number of BLAS/OpenMP threads (passed to numpy via env vars before any
+        matrix op).  -1 = use all available CPUs.
     batch_size : int
-        Number of GH elements to process in each batch (for progress reporting)
-        
+        Number of GH elements to densify per batch. Keep ≤1000 to limit RAM.
+
     Returns:
     --------
     pd.DataFrame
-        Wide-format DataFrame with GH elements as rows and metrics for each cell type as columns
     """
     import time
+    import os as _os
+
     start_time = time.time()
-    
-    # Default metrics
+
     if metrics_to_include is None:
         metrics_to_include = ['specificity', 'sensitivity', 'precision', 'f1_score', 'balanced_accuracy']
-    
-    # Determine number of processes
-    if n_jobs == -1:
+
+    # Resolve thread count and tell numpy/BLAS to use it
+    if n_jobs <= 0:
         n_jobs = cpu_count()
     n_jobs = min(n_jobs, cpu_count())
-    
-    print(f"Using {n_jobs} CPU cores for parallel processing")
-    
-    # Get modality data
+    for _env in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+                 "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        _os.environ.setdefault(_env, str(n_jobs))
+    print(f"Using {n_jobs} threads (vectorized batch mode, no multiprocessing)")
+
     mod_data = mdata.mod[modality]
-    
-    # Use all variables if not specified
     if gh_elements is None:
         gh_elements = mod_data.var_names.tolist()
-    
-    # Get all unique cell types
-    cell_types = mdata.obs[cell_type_column].unique()
-    cell_types = [ct for ct in cell_types if pd.notna(ct)]
-    
-    # Pre-compute sanitized cell type names
+
+    cell_types = [ct for ct in mdata.obs[cell_type_column].unique() if pd.notna(ct)]
     safe_cell_type_names = [
         str(ct).replace(' ', '_').replace('+', 'pos').replace('-', 'neg').replace('/', '_')
         for ct in cell_types
     ]
-    
-    print(f"\nCalculating metrics for {len(gh_elements)} GH elements across {len(cell_types)} cell types")
-    print(f"Total computations: {len(gh_elements) * len(cell_types):,}")
-    print(f"Cell types: {list(cell_types)[:5]}{'...' if len(cell_types) > 5 else ''}")
+
+    n_gh = len(gh_elements)
+    n_cells = mod_data.n_obs
+    n_ct = len(cell_types)
+
+    print(f"\nCalculating metrics for {n_gh} GH elements across {n_ct} cell types")
+    print(f"Total computations: {n_gh * n_ct:,}")
+    print(f"Cell types: {list(cell_types)[:5]}{'...' if n_ct > 5 else ''}")
     print(f"Metrics: {metrics_to_include}")
-    
-    # PRE-COMPUTE cell type masks (binary arrays for each cell type)
-    # This is done once and shared across all GH elements
+
+    # Cell-type mask matrix: (n_ct, n_cells) float32
     print("\nPre-computing cell type masks...")
-    cell_type_masks = []
-    cell_type_counts = []
-    for ct in cell_types:
-        mask = (mdata.obs[cell_type_column] == ct).astype(np.int8).values
-        cell_type_masks.append(mask)
-        cell_type_counts.append(int(mask.sum()))
-    
-    # Extract all GH vectors at once (more efficient than one-by-one)
-    print("Extracting GH element data...")
-    gh_data = mod_data[:, gh_elements].X
-    
-    # Convert to dense if sparse (for faster access in parallel processing)
-    if hasattr(gh_data, 'toarray'):
-        print("Converting sparse matrix to dense for faster parallel processing...")
-        gh_data = gh_data.toarray()
-    
-    # Prepare arguments for parallel processing
-    print("\nPreparing data for parallel processing...")
-    args_list = []
-    for i, gh_name in enumerate(gh_elements):
-        gh_vector = gh_data[:, i]
-        args = (
-            i,
-            gh_name,
-            gh_vector,
-            cell_type_masks,
-            cell_types,
-            safe_cell_type_names,
-            threshold,
-            metrics_to_include,
-            cell_type_counts
-        )
-        args_list.append(args)
-    
-    # Process in parallel
-    print(f"\nStarting parallel processing with {n_jobs} workers...")
-    results_dict = {}
-    
-    with Pool(processes=n_jobs) as pool:
-        # Use imap for better progress tracking
-        for idx, (gh_name, result) in enumerate(pool.imap(process_single_gh_element, args_list, chunksize=10)):
-            results_dict[gh_name] = result
-            
-            # Progress reporting
-            if (idx + 1) % batch_size == 0 or (idx + 1) == len(gh_elements):
-                elapsed = time.time() - start_time
-                rate = (idx + 1) / elapsed
-                remaining = (len(gh_elements) - (idx + 1)) / rate if rate > 0 else 0
-                print(f"Processed {idx + 1}/{len(gh_elements)} GH elements "
-                      f"({(idx+1)/len(gh_elements)*100:.1f}%) - "
-                      f"Rate: {rate:.1f} GH/sec - "
-                      f"Elapsed: {elapsed:.1f}s - "
-                      f"ETA: {remaining:.1f}s")
-    
-    # Convert to DataFrame
-    print("\nConverting results to DataFrame...")
-    results_df = pd.DataFrame.from_dict(results_dict, orient='index')
+    ct_matrix = np.stack([
+        (mdata.obs[cell_type_column] == ct).astype(np.float32).values
+        for ct in cell_types
+    ])  # (n_ct, n_cells)
+    ct_counts = ct_matrix.sum(axis=1)  # (n_ct,)
+
+    # Get sparse matrix in CSC format (fast column slicing)
+    print("Loading GH data in CSC format for batch access...")
+    import scipy.sparse as _sp
+    X = mod_data[:, gh_elements].X
+    if _sp.issparse(X):
+        X = X.tocsc()
+
+    # Pre-allocate per-column result arrays
+    gh_pos = np.zeros(n_gh, dtype=np.float32)
+
+    # metric_store[safe_name][metric] -> (n_gh,) array
+    metric_store = {
+        sn: {m: np.zeros(n_gh, dtype=np.float32) for m in metrics_to_include}
+        for sn in safe_cell_type_names
+    }
+
+    # Use a generous internal batch even if batch_size was tuned for progress
+    GH_BATCH = max(batch_size, 200)
+    n_batches = (n_gh + GH_BATCH - 1) // GH_BATCH
+    print(f"Processing in {n_batches} batches of {GH_BATCH} GH elements "
+          f"(peak RAM per batch ≈ {GH_BATCH * n_cells * 4 / 1e6:.0f} MB)\n")
+
+    for b_i, b_start in enumerate(range(0, n_gh, GH_BATCH)):
+        b_end = min(b_start + GH_BATCH, n_gh)
+
+        # Densify only this batch
+        if _sp.issparse(X):
+            batch_dense = X[:, b_start:b_end].toarray()      # (n_cells, b_size)
+        else:
+            batch_dense = X[:, b_start:b_end]
+
+        # Binarize GH accessibility
+        gh_bin = (batch_dense > threshold).astype(np.float32)  # (n_cells, b_size)
+        gh_pos[b_start:b_end] = gh_bin.sum(axis=0)
+
+        # Matrix multiply: (n_ct, n_cells) @ (n_cells, b_size) -> (n_ct, b_size)
+        tp_all = ct_matrix @ gh_bin              # true positives
+        pos_pred = gh_bin.sum(axis=0)            # (b_size,)
+
+        for ct_idx, sn in enumerate(safe_cell_type_names):
+            pos_true = float(ct_counts[ct_idx])
+            tp = tp_all[ct_idx]                  # (b_size,)
+            fn = pos_true - tp
+            fp = pos_pred - tp
+            tn = n_cells - tp - fp - fn
+
+            with np.errstate(divide='ignore', invalid='ignore'):
+                spec = np.where(tn + fp > 0, tn / (tn + fp), 0.0)
+                sens = np.where(tp + fn > 0, tp / (tp + fn), 0.0)
+                prec = np.where(tp + fp > 0, tp / (tp + fp), 0.0)
+                f1   = np.where(prec + sens > 0, 2 * prec * sens / (prec + sens), 0.0)
+                bacc = (sens + spec) / 2.0
+
+            met_vals = {
+                'specificity': spec, 'sensitivity': sens, 'precision': prec,
+                'f1_score': f1, 'balanced_accuracy': bacc,
+            }
+            for m in metrics_to_include:
+                if m in met_vals:
+                    metric_store[sn][m][b_start:b_end] = met_vals[m]
+
+        elapsed = time.time() - start_time
+        rate = b_end / elapsed if elapsed > 0 else b_end
+        remaining = (n_gh - b_end) / rate if rate > 0 else 0
+        print(f"  Batch {b_i+1}/{n_batches}: {b_end}/{n_gh} "
+              f"({b_end/n_gh*100:.1f}%) — ETA {remaining:.1f}s")
+
+    # Assemble DataFrame
+    print("\nAssembling result DataFrame...")
+    col_data = {
+        'n_cells_total':        np.full(n_gh, n_cells, dtype=np.int32),
+        'n_cells_gh_positive':  gh_pos.astype(np.int32),
+        'n_cells_gh_negative':  (n_cells - gh_pos).astype(np.int32),
+    }
+    for ct_idx, sn in enumerate(safe_cell_type_names):
+        col_data[f"{sn}_n_cells"] = np.full(n_gh, int(ct_counts[ct_idx]), dtype=np.int32)
+        for m in metrics_to_include:
+            col_data[f"{sn}_{m}"] = metric_store[sn][m]
+
+    results_df = pd.DataFrame(col_data, index=gh_elements)
     results_df.index.name = 'gh_element'
-    
-    # Sort columns for readability
-    general_cols = [col for col in results_df.columns if col.startswith('n_cells_')]
-    general_cols = [col for col in general_cols if col in ['n_cells_total', 'n_cells_gh_positive', 'n_cells_gh_negative']]
-    
-    celltype_cols = [col for col in results_df.columns if col not in general_cols]
-    celltype_cols = sorted(celltype_cols)
-    
-    results_df = results_df[general_cols + celltype_cols]
-    
+
+    # Keep consistent column order with original output
+    general_cols = ['n_cells_total', 'n_cells_gh_positive', 'n_cells_gh_negative']
+    other_cols   = sorted(c for c in results_df.columns if c not in general_cols)
+    results_df   = results_df[general_cols + other_cols]
+
     total_time = time.time() - start_time
-    total_calcs = len(gh_elements) * len(cell_types)
-    
     print(f"\n{'='*70}")
-    print(f"COMPLETED!")
-    print(f"{'='*70}")
-    print(f"Total GH elements: {len(results_df)}")
-    print(f"Total cell types: {len(cell_types)}")
-    print(f"Total columns: {len(results_df.columns)}")
-    print(f"Shape: {results_df.shape}")
-    print(f"Total calculations: {total_calcs:,}")
-    print(f"Total time: {total_time:.2f} seconds")
-    print(f"Average rate: {total_calcs/total_time:.1f} calculations/second")
-    print(f"Average per GH element: {total_time/len(gh_elements):.3f} seconds")
+    print(f"COMPLETED! {len(results_df)} GH elements × {n_ct} cell types")
+    print(f"Shape: {results_df.shape}  |  Total time: {total_time:.2f}s")
     print(f"{'='*70}\n")
-    
+
     return results_df
 
 
@@ -540,32 +551,64 @@ def main(input_file, output_file, use_remapping=False, n_jobs=-1, batch_size=100
     
     # OPTION: Remap cell types to broader categories
     USE_REMAPPED_CELL_TYPES = use_remapping
-    
-    if USE_REMAPPED_CELL_TYPES:
-        # Define cell type mapping (matching R script)
-        cell_type_mapping = {
-            "CD4+ T cells": ["CD4 Naive", "CD4 Memory"],
-            "CD8+ T cells": ["CD8 Naive", "CD8 effector"],
-            "Monocytes": ["CD14+ Monocytes", "CD16+ Monocytes"],
-            "NK cells": ["NK dim", "NK bright"],
-            "Dendritic cells": ["Dendritic cell"],
-            "B cells": ["B cell progenitor", "pre-B cell"]
-        }
-        
-        remap_cell_types_in_obs(
-            mdata, 
-            cell_type_mapping,
-            original_column='Predicted_ID',
-            new_column='Cell_Type_Remapped'
+
+    # --- Determine cell-type grouping column --------------------------------
+    # Priority:
+    #   1. Predicted_ID populated in mdata.obs  → PBMC cell types (with remapping)
+    #   2. leiden in mdata.mod["rna"].obs        → RNA leiden clusters
+    #   3. Fallback: any known column in mdata.obs
+
+    _rna_mod = mdata.mod.get("rna", None)
+    _has_predicted = (
+        "Predicted_ID" in mdata.obs.columns
+        and mdata.obs["Predicted_ID"].notna().any()
+    )
+    _has_rna_leiden = (
+        _rna_mod is not None
+        and "leiden" in _rna_mod.obs.columns
+        and _rna_mod.obs["leiden"].notna().any()
+    )
+
+    if _has_predicted:
+        print("\nPBMC mode: using Predicted_ID cell-type labels.")
+        cell_type_column = "Predicted_ID"
+
+        if USE_REMAPPED_CELL_TYPES:
+            cell_type_mapping = {
+                "CD4+ T cells": ["CD4 Naive", "CD4 Memory"],
+                "CD8+ T cells": ["CD8 Naive", "CD8 effector"],
+                "Monocytes": ["CD14+ Monocytes", "CD16+ Monocytes"],
+                "NK cells": ["NK dim", "NK bright"],
+                "Dendritic cells": ["Dendritic cell"],
+                "B cells": ["B cell progenitor", "pre-B cell"],
+            }
+            remap_cell_types_in_obs(
+                mdata, cell_type_mapping,
+                original_column="Predicted_ID",
+                new_column="Cell_Type_Remapped",
+            )
+            cell_type_column = "Cell_Type_Remapped"
+
+    elif _has_rna_leiden:
+        print("\nRNA-leiden mode: using RNA Leiden clusters as cell groups.")
+        mdata.obs["rna_leiden"] = (
+            _rna_mod.obs["leiden"].astype(str).reindex(mdata.obs_names)
         )
-        
-        # Use remapped column for analysis
-        cell_type_column = 'Cell_Type_Remapped'
-        output_suffix = '_remapped'
+        cell_type_column = "rna_leiden"
+
     else:
-        # Use original cell types
-        cell_type_column = 'Predicted_ID'
-        output_suffix = ''
+        # Legacy fallback
+        _CANDIDATE_COLUMNS = ["Predicted_ID", "clusters", "cell_type", "celltype", "leiden"]
+        _available = [c for c in mdata.obs.columns if c in _CANDIDATE_COLUMNS]
+        if not _available:
+            raise KeyError(
+                f"No cell-type column found in mdata.obs. "
+                f"Available: {list(mdata.obs.columns)}"
+            )
+        cell_type_column = _available[0]
+        print(f"\nFallback mode: using column '{cell_type_column}'.")
+
+    print(f"Cell-type column: '{cell_type_column}'")
     
     # Comprehensive parallel analysis - ALL GH elements across ALL cell types
     print("\n" + "=" * 70)

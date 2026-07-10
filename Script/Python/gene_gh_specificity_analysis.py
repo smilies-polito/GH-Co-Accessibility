@@ -482,10 +482,10 @@ class GeneGHSpecificityAnalyzer:
         print(f"Metric: {metric}, Aggregation: {aggregation}")
         print(f"{'='*70}\n")
         
-        # Load conserved associations if path provided
+        # Load cross-supported associations if path provided
         conserved_associations = None
         if conserved_associations_path:
-            print(f"Loading conserved associations from: {conserved_associations_path}")
+            print(f"Loading cross-supported associations from: {conserved_associations_path}")
             conserved_associations = pd.read_csv(conserved_associations_path)
             
             # Create association ID if not present (GHid_symbol)
@@ -496,7 +496,7 @@ class GeneGHSpecificityAnalyzer:
                 )
             
             conserved_assoc_set = set(conserved_associations['association'].unique())
-            print(f"  ✓ Loaded {len(conserved_assoc_set)} unique conserved associations\n")
+            print(f"  ✓ Loaded {len(conserved_assoc_set)} unique cross-supported associations\n")
         
         # Create association column in gh_score if not present
         if 'association' not in self.gh_score.columns:
@@ -579,7 +579,7 @@ class GeneGHSpecificityAnalyzer:
                 # Get all GH associations for this gene
                 gene_assoc = self.gh_score[self.gh_score['symbol'] == gene].copy()
                 
-                # Filter to only conserved associations
+                # Filter to only cross-supported associations
                 gene_assoc_conserved = gene_assoc[
                     gene_assoc['association'].isin(conserved_assoc_set)
                 ]
@@ -703,7 +703,8 @@ def get_parameters():
             'output_file': snakemake.output.output_file,
             'dataset': snakemake.params.get('dataset', '10X_multiome'),
             'genehancer_path': snakemake.params.get('genehancer_path', None),
-            'conserved_associations_path': snakemake.input.conserved_associations
+            'conserved_associations_path': snakemake.input.conserved_associations,
+            'marker_genes_csv': snakemake.input.get('marker_genes', ''),
         }
         
     except NameError:
@@ -735,29 +736,35 @@ def get_parameters():
         parser.add_argument(
             '--conserved-associations',
             default=None,
-            help='Path to conserved associations CSV (default: TMPResults/{dataset}/associations/conserved_associations.csv)'
+            help='Path to cross-supported associations CSV'
         )
-        
+        parser.add_argument(
+            '--marker-genes-csv',
+            default='',
+            help='Path to rna_marker_genes.csv (top-3 DE markers per RNA cluster)'
+        )
+
         args = parser.parse_args()
-        
-        # Construct conserved associations path if not provided
+
         conserved_path = args.conserved_associations
         if conserved_path is None:
             conserved_path = f'TMPResults/{args.dataset}/associations/conserved_associations.csv'
-        
+
         params = {
             'input_file': args.input,
             'output_file': args.output,
             'dataset': args.dataset,
             'genehancer_path': args.genehancer_path,
-            'conserved_associations_path': conserved_path
+            'conserved_associations_path': conserved_path,
+            'marker_genes_csv': args.marker_genes_csv,
         }
     
     return params
 
 
-def main(input_file, output_file, dataset='10X_multiome', 
-         genehancer_path=None, conserved_associations_path=None):
+def main(input_file, output_file, dataset='10X_multiome',
+         genehancer_path=None, conserved_associations_path=None,
+         marker_genes_csv=''):
     """
     Main analysis function
     
@@ -772,7 +779,7 @@ def main(input_file, output_file, dataset='10X_multiome',
     genehancer_path : str, optional
         Path to GeneHancer reference directory
     conserved_associations_path : str, optional
-        Path to conserved associations CSV
+        Path to cross-supported associations CSV
     """
     # Determine GeneHancer path
     if genehancer_path is None:
@@ -789,7 +796,7 @@ def main(input_file, output_file, dataset='10X_multiome',
             f"Expected structure: {genehancer_path}/Genehancer/GeneHancer_AnnotSV_gene_association_scores_v5.15.txt"
         )
     
-    # Construct conserved associations path if not provided
+    # Construct cross-supported associations path if not provided
     if conserved_associations_path is None:
         conserved_associations_path = f'TMPResults/{dataset}/associations/conserved_associations.csv'
     
@@ -801,7 +808,7 @@ def main(input_file, output_file, dataset='10X_multiome',
     print(f"Dataset: {dataset}")
     print(f"GeneHancer path: {genehancer_path}")
     print(f"GH score file: {gh_score_file}")
-    print(f"Conserved associations: {conserved_associations_path}")
+    print(f"Cross-supported associations: {conserved_associations_path}")
     print("=" * 70)
     
     # Initialize analyzer
@@ -871,25 +878,52 @@ def main(input_file, output_file, dataset='10X_multiome',
     monocyte_markers = ['CD14', 'FCGR3A', 'LYZ', 'S100A8', 'S100A9']
     nk_markers = ['NCAM1', 'NKG7', 'GNLY','PRF1']
 
-    marker_genes = {
+    pbmc_marker_genes = {
         'CD4+ T cells': cd4_t_cell_markers,
         'CD8+ T cells': cd8_t_cell_markers,
         'Monocytes': monocyte_markers,
         'B cells': b_cell_markers,
         'NK cells': nk_markers
     }
-    
+
+    # Decide which cell types and genes to use:
+    # - PBMC mode: at least one PBMC-named cell type column exists in the matrix
+    # - RNA-cluster mode: columns are numeric leiden clusters → use DE marker genes
+    pbmc_ct_sanitized = [k.replace('+', 'pos').replace(' ', '_') for k in pbmc_marker_genes]
+    has_pbmc_columns = any(ct in analyzer.cell_types for ct in pbmc_ct_sanitized)
+
+    if has_pbmc_columns:
+        print("\nPBMC-mode: using named cell types with curated marker genes.")
+        task_list = [
+            (ct_name, genes, ct_name.replace('+', 'pos').replace(' ', '_'))
+            for ct_name, genes in pbmc_marker_genes.items()
+            if ct_name.replace('+', 'pos').replace(' ', '_') in analyzer.cell_types
+        ]
+    elif marker_genes_csv and Path(marker_genes_csv).exists():
+        print(f"\nRNA-cluster mode: using DE marker genes from {marker_genes_csv}")
+        mk_df = pd.read_csv(marker_genes_csv)
+        task_list = []
+        for cluster in sorted(mk_df['cluster'].unique(), key=lambda x: str(x)):
+            genes = mk_df[mk_df['cluster'] == cluster]['gene'].tolist()
+            cl_str = str(cluster)
+            if cl_str in analyzer.cell_types:
+                task_list.append((f"cluster_{cl_str}", genes, cl_str))
+        if not task_list:
+            print("  Warning: no cluster names from marker CSV matched the specificity matrix columns.")
+    else:
+        print("\nGeneric fallback: no marker genes CSV found — writing empty output.")
+        pd.DataFrame(columns=['cell_type', 'gene', 'All_GH', 'Elite_GH', 'Conserved_GH',
+                               'n_gh_all', 'n_gh_elite', 'n_gh_conserved']).to_csv(output_file, index=False)
+        return
+
     # Create comparison tables for each cell type
     all_comparison_tables = []
-    
-    for cell_type_name, genes in marker_genes.items():
-        # Convert cell type name to sanitized format
-        cell_type_sanitized = cell_type_name.replace('+', 'pos').replace(' ', '_')
-        
+
+    for cell_type_name, genes, cell_type_sanitized in task_list:
         print(f"\n{'='*70}")
         print(f"Analyzing {cell_type_name} markers")
         print(f"{'='*70}")
-        
+
         comparison_table = analyzer.create_gene_specificity_comparison_table(
             gene_list=genes,
             cell_type=cell_type_sanitized,
@@ -897,15 +931,15 @@ def main(input_file, output_file, dataset='10X_multiome',
             conserved_associations_path=conserved_associations_path,
             aggregation='mean'
         )
-        
+
         # Add cell type column
         comparison_table.insert(0, 'cell_type', cell_type_name)
-        
+
         print(f"\n{cell_type_name} - Specificity Comparison:")
         print(comparison_table.to_string(index=False))
-        
+
         all_comparison_tables.append(comparison_table)
-    
+
     # Combine all tables
     final_comparison_table = pd.concat(all_comparison_tables, ignore_index=True)
     
